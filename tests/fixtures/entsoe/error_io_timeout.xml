@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Acknowledgement_MarketDocument
+	xmlns="urn:iec62325.351:tc57wg16:451-1:acknowledgementdocument:7:0">
+	<mRID>ec8c6f17-32ef-4</mRID>
+	<createdDateTime>2026-12-10T20:35:02Z</createdDateTime>
+	<sender_MarketParticipant.mRID codingScheme="A01">10X1001A1001A450</sender_MarketParticipant.mRID>
+	<sender_MarketParticipant.marketRole.type>A32</sender_MarketParticipant.marketRole.type>
+	<receiver_MarketParticipant.mRID codingScheme="A01">10X1001A1001A450</receiver_MarketParticipant.mRID>
+	<receiver_MarketParticipant.marketRole.type>A39</receiver_MarketParticipant.marketRole.type>
+	<received_MarketDocument.createdDateTime>2026-12-10T20:35:02Z</received_MarketDocument.createdDateTime>
+	<Reason>
+		<code>999</code>
+		<text>An unexpected error occurred: I/O error on POST request for &quot;http://usy-tp-dipublicationg01-calendar.uni-bt-tap.svc.cluster.local:8080/usy-tp-dipublicationg01/da461891369545cfb1dd543136608173/dataItemInstance/list&quot;: Timeout deadline: 5000 MILLISECONDS, actual: 5000 MILLISECONDS</text>
+	</Reason>
+</Acknowledgement_MarketDocument>
