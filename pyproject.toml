@@ -22,3 +22,6 @@ pythonpath = [".", "src"]
 [tool.ruff]
 line-length = 100
 builtins = ["dbutils", "spark", "display"]   # these exist inside Databricks notebooks
+
+[tool.databricks.environment]
+environment_version = '6'

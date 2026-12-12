@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS energy.silver.power_price (
   price_eur_mwh  DOUBLE    NOT NULL COMMENT 'Day-ahead price in EUR per MWh',
   _ingested_at   TIMESTAMP NOT NULL COMMENT 'First load into silver, UTC',
   _updated_at    TIMESTAMP NOT NULL COMMENT 'Last upsert, UTC',
-  CONSTRAINT power_price_pk PRIMARY KEY (zone, interval_start, resolution),
-  CONSTRAINT valid_resolution CHECK (resolution IN ('PT60M', 'PT15M'))
+  CONSTRAINT power_price_pk PRIMARY KEY (zone, interval_start, resolution)
+  --CONSTRAINT valid_resolution CHECK (resolution IN ('PT60M', 'PT15M'))
 )
 COMMENT 'Day-ahead prices per zone and delivery interval. Key: zone, interval_start, resolution.';
