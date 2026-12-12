@@ -35,7 +35,6 @@ dbutils.widgets.text("start", "")  # YYYY-MM-DD, blank = default first "start", 
 dbutils.widgets.text("end", "")  # YYYY-MM-DD, blank = default first  "end" "2026-11-30"
 
 
-
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
