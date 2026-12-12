@@ -1,5 +1,7 @@
 # Decisions
 
+# Decisions
+
 | ID | Decision | Choice | Reason |
 |---|---|---|---|
 | D-001 | Price currency | EUR only | Source currency; NOK conversion can be a later silver table |
@@ -8,3 +10,9 @@
 | D-004 | Market type column | Not added | Add only if intraday prices are introduced |
 | D-005 | Ingestion location | Inside Databricks (first Job task), with GitHub Actions as fallback | Outbound test on 2026-12-09 reached all sources |
 | D-006 | Price source | hvakosterstrommen.no as the bridge while ENTSO-E's API was returning backend timeouts | Same Nord Pool day-ahead prices; ENTSO-E module to be added behind the same silver schema once the API is stable |
+| D-007 | Snow depth column | Add nullable snow_depth_cm to silver.met_observation_hourly, and later obs_snow_depth_cm to gold.fct_zone_hour | Hovden and Lista report snow depth, Utsira does not. MET's compact forecast has no snow depth, so it is an observation only |
+| D-008 | Forecast collection | Start collecting MET forecasts as early as possible, several times a day, storing every run with its issue time | Forecasts cannot be backfilled, so history for the week 6 forecast-error analysis only exists from the day collection starts |
+| D-009 | Observation values | Instantaneous readings plus the hourly precipitation total (sum(precipitation_amount PT1H)) | Matches what MET's forecast predicts, so forecast and observation compare fairly. Hourly means and gusts can be added later |
+| D-010 | Snow depth code -1 | Stored as 0 cm in silver.met_observation_hourly | Frost documents -1 as "no snow". Other negative values are rejected |
+| D-011 | Weather locations for NO2 | Utsira (SN47300), Lista (SN42160), Hovden - Lundane (SN40880) | Covers maritime wind and rain, southern coast, and inland cold and snow |
+| D-012 | Zone weather aggregation | Equal weights (1.0) per location for now | Simple starting point; weighting by generation or demand location can be revisited |
