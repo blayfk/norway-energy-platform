@@ -23,7 +23,7 @@ for path in (repo_root, os.path.join(repo_root, "src")):
 
 
 
-import os
+#import os
 root = "/Volumes/energy/bronze/raw/hvakosterstrommen/day_ahead_prices"
 print(sum(len(files) for _, _, files in os.walk(root)), "files so far")
 
