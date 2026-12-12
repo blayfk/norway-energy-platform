@@ -26,6 +26,7 @@ def get_with_retry(
     *,
     params=None,
     headers=None,
+    auth=None,
     session=None,
     max_attempts=5,
     base_delay=2.0,
@@ -44,7 +45,7 @@ def get_with_retry(
     reason = "no attempt made"
     for attempt in range(1, max_attempts + 1):
         try:
-            resp = client.get(url, params=params, headers=headers, timeout=timeout)
+            resp = client.get(url, params=params, headers=headers, auth=auth, timeout=timeout)
         except (requests.ConnectionError, requests.Timeout) as exc:
             reason = type(exc).__name__
         else:
