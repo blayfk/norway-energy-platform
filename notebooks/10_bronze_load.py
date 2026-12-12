@@ -1,13 +1,19 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 10 Bronze load: hvakosterstrommen prices
 # MAGIC Auto Loader reads new raw files from the Volume into a Delta table, unchanged.
 # MAGIC It adds only the source file path and the load time.
 
 # COMMAND ----------
+
 dbutils.widgets.text("catalog", "energy")
 
 # COMMAND ----------
+
 from pyspark.sql import functions as F
 
 catalog = dbutils.widgets.get("catalog")
@@ -35,4 +41,5 @@ query = (
 query.awaitTermination()
 
 # COMMAND ----------
+
 display(spark.sql(f"SELECT count(*) AS rows, count(DISTINCT _source_file) AS files FROM {target}"))

@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 05 Ingest day-ahead prices
 # MAGIC Fetches raw price files from hvakosterstrommen.no into the bronze raw Volume.
@@ -6,7 +10,7 @@
 # MAGIC Leave `start` and `end` blank for the daily default: two days back through tomorrow.
 # MAGIC Reruns are safe, because silver deduplicates with MERGE.
 
-# COMMAND ----------
+
 
 import os
 import sys
@@ -17,20 +21,20 @@ for path in (repo_root, os.path.join(repo_root, "src")):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-# COMMAND ----------
 
-import os
+
+#import os
 root = "/Volumes/energy/bronze/raw/hvakosterstrommen/day_ahead_prices"
 print(sum(len(files) for _, _, files in os.walk(root)), "files so far")
 
-# COMMAND ----------
+
 
 dbutils.widgets.text("catalog", "energy")
 dbutils.widgets.text("zone", "NO2")
-dbutils.widgets.text("start", "2026-11-01")  # YYYY-MM-DD, blank = default
-dbutils.widgets.text("end", "2026-11-30")  # YYYY-MM-DD, blank = default
+dbutils.widgets.text("start", "")  # YYYY-MM-DD, blank = default first "start", "2026-11-01"
+dbutils.widgets.text("end", "")  # YYYY-MM-DD, blank = default first  "end" "2026-11-30"
 
-# COMMAND ----------
+
 
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
