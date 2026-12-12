@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 05 Ingest day-ahead prices
 # MAGIC Fetches raw price files from hvakosterstrommen.no into the bronze raw Volume.
@@ -27,8 +31,8 @@ print(sum(len(files) for _, _, files in os.walk(root)), "files so far")
 
 dbutils.widgets.text("catalog", "energy")
 dbutils.widgets.text("zone", "NO2")
-dbutils.widgets.text("start", "2026-11-01")  # YYYY-MM-DD, blank = default
-dbutils.widgets.text("end", "2026-11-30")  # YYYY-MM-DD, blank = default
+dbutils.widgets.text("start", "")  # YYYY-MM-DD, blank = default first "start", "2026-11-01"
+dbutils.widgets.text("end", "")  # YYYY-MM-DD, blank = default first  "end" "2026-11-30"
 
 # COMMAND ----------
 

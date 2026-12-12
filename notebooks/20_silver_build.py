@@ -1,10 +1,15 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 20 Silver build: power_price
 # MAGIC Parses bronze price rows, keeps the latest ingestion per interval, and MERGEs into
 # MAGIC `silver.power_price`. Running it twice changes nothing.
 
 # COMMAND ----------
+
 import os
 import sys
 
@@ -14,9 +19,11 @@ for path in (repo_root, os.path.join(repo_root, "src")):
         sys.path.insert(0, path)
 
 # COMMAND ----------
+
 dbutils.widgets.text("catalog", "energy")
 
 # COMMAND ----------
+
 from energy_platform.silver.power_price_spark import find_bad_rows, latest_per_key, parse_price_rows
 
 catalog = dbutils.widgets.get("catalog")
@@ -34,6 +41,7 @@ if bad_count:
 latest_per_key(parsed).createOrReplaceTempView("price_updates")
 
 # COMMAND ----------
+
 result = spark.sql(f"""
 MERGE INTO {catalog}.silver.power_price AS t
 USING price_updates AS s
@@ -54,6 +62,7 @@ WHEN NOT MATCHED THEN INSERT
 display(result)
 
 # COMMAND ----------
+
 display(spark.sql(f"""
 SELECT zone, resolution, count(*) AS rows,
        min(interval_start) AS first_interval, max(interval_start) AS last_interval
