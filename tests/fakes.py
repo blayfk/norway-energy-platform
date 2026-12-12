@@ -1,7 +1,8 @@
 class FakeResponse:
-    def __init__(self, status_code=200, content=b""):
+    def __init__(self, status_code=200, content=b"", headers=None):
         self.status_code = status_code
         self.content = content
+        self.headers = headers or {}
 
 
 class FakeSession:
