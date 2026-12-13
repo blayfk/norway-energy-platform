@@ -1,0 +1,60 @@
+# Reference definitions for the two Databricks Jobs. Field names follow Databricks Asset Bundles;
+# check them against the current documentation, or create the same jobs in the Jobs UI.
+# Set met_user_agent and frost_client_id in the job parameters in the UI, never in git.
+resources:
+  jobs:
+    forecast_collector:
+      name: forecast-collector
+      description: Collect MET forecasts. They cannot be fetched for past runs, so keep this running.
+      schedule:
+        quartz_cron_expression: "0 15 0/3 * * ?"   # every 3 hours at quarter past
+        timezone_id: Europe/Oslo
+      parameters:
+        - name: catalog
+          default: energy
+        - name: met_user_agent
+          default: ""
+      tasks:
+        - task_key: ingest_met_forecast
+          notebook_task:
+            notebook_path: ../notebooks/06_ingest_met_forecast.py
+
+    daily_pipeline:
+      name: daily-pipeline
+      description: Prices and observations to bronze, silver and gold.
+      schedule:
+        quartz_cron_expression: "0 30 14 * * ?"   # 14:30, after tomorrow's prices are published
+        timezone_id: Europe/Oslo
+      parameters:
+        - name: catalog
+          default: energy
+        - name: frost_client_id
+          default: ""
+        - name: met_user_agent
+          default: ""
+      tasks:
+        - task_key: ingest_prices
+          notebook_task:
+            notebook_path: ../notebooks/05_ingest_prices.py
+        - task_key: ingest_observations
+          notebook_task:
+            notebook_path: ../notebooks/07_ingest_frost_observations.py
+        - task_key: bronze_prices
+          depends_on: [{task_key: ingest_prices}]
+          notebook_task:
+            notebook_path: ../notebooks/10_bronze_load.py
+        - task_key: bronze_weather
+          depends_on: [{task_key: ingest_observations}]
+          notebook_task:
+            notebook_path: ../notebooks/11_bronze_weather.py
+        - task_key: silver_prices
+          depends_on: [{task_key: bronze_prices}]
+          notebook_task:
+            notebook_path: ../notebooks/20_silver_build.py
+        - task_key: silver_weather
+          depends_on: [{task_key: bronze_weather}]
+          notebook_task:
+            notebook_path: ../notebooks/21_silver_weather.py
+        - task_key: gold_dim_location
+          notebook_task:
+            notebook_path: ../notebooks/30_gold_dim_location.py
