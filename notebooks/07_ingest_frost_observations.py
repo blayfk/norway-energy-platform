@@ -6,6 +6,7 @@
 # MAGIC which also picks up late corrections. `end` is exclusive.
 
 # COMMAND ----------
+
 import os
 import sys
 
@@ -15,12 +16,14 @@ for path in (repo_root, os.path.join(repo_root, "src")):
         sys.path.insert(0, path)
 
 # COMMAND ----------
+
 dbutils.widgets.text("catalog", "energy")
 dbutils.widgets.text("frost_client_id", "")
 dbutils.widgets.text("start", "")  # YYYY-MM-DD, blank = default
 dbutils.widgets.text("end", "")  # YYYY-MM-DD, exclusive, blank = default
 
 # COMMAND ----------
+
 from datetime import date, datetime, timedelta, timezone
 
 from ingestion.frost_observations import run

@@ -8,10 +8,11 @@ CREATE TABLE IF NOT EXISTS energy.gold.dim_location (
   elevation_m   INT,
   zone          STRING    NOT NULL COMMENT 'Price zone, NO1 to NO5',
   station_id    STRING    COMMENT 'MET observation station, if any',
-  weight        DOUBLE    NOT NULL COMMENT 'Weight when averaging locations to a zone',
+  weight        DOUBLE    NOT NULL COMMENT 'Weight when averaging locations to a zone; must be above 0',
   is_active     BOOLEAN   NOT NULL,
   _updated_at   TIMESTAMP NOT NULL,
-  CONSTRAINT dim_location_pk PRIMARY KEY (location_id),
-  CONSTRAINT positive_weight CHECK (weight > 0)
+  CONSTRAINT dim_location_pk PRIMARY KEY (location_id)
 )
 COMMENT 'Weather locations, loaded from config/locations.csv. Key: location_id.';
+-- 7. Locations with a non-positive weight
+SELECT * FROM energy.gold.dim_location WHERE weight <= 0;

@@ -5,6 +5,7 @@
 # MAGIC deactivated, not deleted. Running it twice changes nothing.
 
 # COMMAND ----------
+
 import os
 import sys
 
@@ -14,9 +15,11 @@ for path in (repo_root, os.path.join(repo_root, "src")):
         sys.path.insert(0, path)
 
 # COMMAND ----------
+
 dbutils.widgets.text("catalog", "energy")
 
 # COMMAND ----------
+
 from pyspark.sql import types as T
 
 from energy_platform.gold.dim_location import build_dim_location_merge, read_locations
@@ -42,5 +45,6 @@ spark.createDataFrame([tuple(r[c.name] for c in schema) for r in rows], schema).
 )
 
 # COMMAND ----------
+
 display(spark.sql(build_dim_location_merge(f"{catalog}.gold.dim_location", "locations_src")))
 display(spark.table(f"{catalog}.gold.dim_location"))
