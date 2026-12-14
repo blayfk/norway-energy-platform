@@ -101,3 +101,6 @@ node_modules/
 npm-debug.log*
 
 data/
+
+# config files are tracked
+!config/*.csv

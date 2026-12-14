@@ -1,0 +1,4 @@
+location_id,location_name,location_type,latitude,longitude,elevation_m,zone,station_id,weight,is_active
+no2_utsira,Utsira,both,59.3065,4.8723,55,NO2,SN47300,1.0,true
+no2_lista,Lista,both,58.109,6.5675,14,NO2,SN42160,1.0,true
+no2_hovden,Hovden,both,59.5766,7.3896,841,NO2,SN40880,1.0,true
