@@ -6,7 +6,6 @@
 # MAGIC updated when Frost revises a value. Running it twice changes nothing.
 
 # COMMAND ----------
-
 import os
 import sys
 
@@ -16,11 +15,9 @@ for path in (repo_root, os.path.join(repo_root, "src")):
         sys.path.insert(0, path)
 
 # COMMAND ----------
-
 dbutils.widgets.text("catalog", "energy")
 
 # COMMAND ----------
-
 from energy_platform.silver import met_forecast_spark as forecast
 from energy_platform.silver import met_observation_spark as observation
 from energy_platform.silver.merge import build_merge_sql
@@ -29,7 +26,6 @@ catalog = dbutils.widgets.get("catalog")
 spark.conf.set("spark.sql.session.timeZone", "UTC")
 
 # COMMAND ----------
-
 # Forecasts
 parsed = forecast.parse_forecast_rows(spark.table(f"{catalog}.bronze.met_forecast_raw"))
 bad = forecast.find_bad_rows(parsed)
@@ -50,7 +46,6 @@ display(
 )
 
 # COMMAND ----------
-
 # Observations
 readings = observation.parse_observation_readings(
     spark.table(f"{catalog}.bronze.frost_observation_raw")
@@ -72,7 +67,6 @@ display(
 )
 
 # COMMAND ----------
-
 display(
     spark.sql(f"""
     SELECT 'forecast' AS table_name, count(*) AS rows, min(issued_at) AS first_issued,

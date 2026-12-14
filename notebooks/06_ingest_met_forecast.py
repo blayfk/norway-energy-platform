@@ -7,7 +7,6 @@
 # MAGIC so a run before the previous response expires makes no request.
 
 # COMMAND ----------
-
 import os
 import sys
 
@@ -17,23 +16,10 @@ for path in (repo_root, os.path.join(repo_root, "src")):
         sys.path.insert(0, path)
 
 # COMMAND ----------
-
-import os
-root = os.path.abspath(os.path.join(os.getcwd(), ".."))
-print("repo root:", root)
-print("top level:", sorted(os.listdir(root)))
-config_dir = os.path.join(root, "config")
-print("config exists:", os.path.isdir(config_dir))
-if os.path.isdir(config_dir):
-    print("config files:", os.listdir(config_dir))
-
-# COMMAND ----------
-
 dbutils.widgets.text("catalog", "energy")
 dbutils.widgets.text("met_user_agent", "")  # app name and a contact, required by MET
 
 # COMMAND ----------
-
 from ingestion.met_forecast import run
 
 catalog = dbutils.widgets.get("catalog")
@@ -48,7 +34,3 @@ paths = run(
     user_agent=user_agent,
 )
 print(f"wrote {len(paths)} new forecast files")
-
-# COMMAND ----------
-
-dbutils.fs.ls("/Volumes/energy/bronze/raw/met/locationforecast")
