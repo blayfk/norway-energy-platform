@@ -41,10 +41,10 @@ def test_bad_rows_are_rejected(tmp_path, line, message):
 
 def test_the_repo_config_file_is_valid():
     path = Path(__file__).parents[2] / "config" / "locations.csv"
-    if path.exists():
-        rows = read_locations(path)
-        assert {r["zone"] for r in rows} == {"NO2"}
-        assert len(rows) >= 3
+    assert path.exists(), "config/locations.csv is missing (is it git-ignored?)"
+    rows = read_locations(path)
+    assert {r["zone"] for r in rows} == {"NO2"}
+    assert len(rows) >= 3
 
 
 def test_merge_sql_upserts_and_deactivates_missing_locations():
