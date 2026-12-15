@@ -55,6 +55,20 @@ resources:
           depends_on: [{task_key: bronze_weather}]
           notebook_task:
             notebook_path: ../notebooks/21_silver_weather.py
+        - task_key: ingest_reservoir
+          notebook_task:
+            notebook_path: ../notebooks/08_ingest_nve_reservoir.py
+        - task_key: bronze_reservoir
+          depends_on: [{task_key: ingest_reservoir}]
+          notebook_task:
+            notebook_path: ../notebooks/12_bronze_reservoir.py
+        - task_key: silver_reservoir
+          depends_on: [{task_key: bronze_reservoir}]
+          notebook_task:
+            notebook_path: ../notebooks/22_silver_reservoir.py
         - task_key: gold_dim_location
           notebook_task:
             notebook_path: ../notebooks/30_gold_dim_location.py
+        - task_key: gold_dim_zone
+          notebook_task:
+            notebook_path: ../notebooks/31_gold_dim_zone.py

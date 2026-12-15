@@ -16,3 +16,6 @@
 | D-010 | Snow depth code -1 | Stored as 0 cm in silver.met_observation_hourly | Frost documents -1 as "no snow". Other negative values are rejected |
 | D-011 | Weather locations for NO2 | Utsira (SN47300), Lista (SN42160), Hovden - Lundane (SN40880) | Covers maritime wind and rain, southern coast, and inland cold and snow |
 | D-012 | Zone weather aggregation | Equal weights (1.0) per location for now | Simple starting point; weighting by generation or demand location can be revisited |
+| D-013 | Forecast collector cadence | Every 3 hours, Europe/Oslo | Several runs per day are needed for the forecast-error analysis; forecasts cannot be backfilled |
+| D-014 | NVE reservoir source | biapi.nve.no Magasinstatistikk, HentOffentligData | The older nvebiapi.nve.no host is deprecated and no longer reachable |
+| D-015 | Reservoir week convention | week_end is the Sunday NVE reports (dato_Id); week_start is the Monday; fill stored as percent; published_at is Wednesday 13:00 Oslo time after week_end | Verified against NVE's records and next-publication field. published_at prevents as-of joins from using a value before it was public |

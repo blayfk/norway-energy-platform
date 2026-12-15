@@ -83,3 +83,24 @@ def frost_doc(items):
             ],
         }
     )
+
+
+def reservoir_record(week_end, area, fraction=0.5, prev=0.52, capacity=6.0, omr_type="EL"):
+    """One NVE Magasinstatistikk record for the ISO week that ends on week_end (a Sunday)."""
+    from datetime import date
+
+    d = date.fromisoformat(week_end)
+    iso = d.isocalendar()
+    return {
+        "dato_Id": week_end,
+        "omrType": omr_type,
+        "omrnr": area,
+        "iso_aar": iso[0],
+        "iso_uke": iso[1],
+        "fyllingsgrad": fraction,
+        "kapasitet_TWh": capacity,
+        "fylling_TWh": fraction * capacity,
+        "neste_Publiseringsdato": "0001-01-01T00:00:00",
+        "fyllingsgrad_forrige_uke": prev,
+        "endring_fyllingsgrad": fraction - prev,
+    }
