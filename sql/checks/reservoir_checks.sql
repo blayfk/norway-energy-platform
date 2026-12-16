@@ -5,9 +5,10 @@
 SELECT zone, week_start, count(*) AS n
 FROM energy.silver.reservoir_weekly GROUP BY zone, week_start HAVING count(*) > 1;
 
--- 2. Fill level outside 0 to 100, or stored energy not matching fill level times capacity
+-- 2. Fill level outside 0 to 110, or stored energy not matching fill level times capacity.
+--    Values a little above 100 are real: reservoirs can hold more than their nominal capacity.
 SELECT * FROM energy.silver.reservoir_weekly
-WHERE fill_pct NOT BETWEEN 0 AND 100
+WHERE fill_pct NOT BETWEEN 0 AND 110
    OR abs(energy_twh - fill_pct / 100 * capacity_twh) > 0.05;
 
 -- 3. Gaps: weeks missing between a zone's first and last week

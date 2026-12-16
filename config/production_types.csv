@@ -1,0 +1,21 @@
+psr_type,name,group
+B01,Biomass,thermal
+B02,Fossil Brown coal/Lignite,thermal
+B03,Fossil Coal-derived gas,thermal
+B04,Fossil Gas,thermal
+B05,Fossil Hard coal,thermal
+B06,Fossil Oil,thermal
+B07,Fossil Oil shale,thermal
+B08,Fossil Peat,thermal
+B09,Geothermal,other
+B10,Hydro Pumped Storage,hydro
+B11,Hydro Run-of-river and poundage,hydro
+B12,Hydro Water Reservoir,hydro
+B13,Marine,other
+B14,Nuclear,thermal
+B15,Other renewable,other
+B16,Solar,solar
+B17,Waste,thermal
+B18,Wind Offshore,wind
+B19,Wind Onshore,wind
+B20,Other,other
