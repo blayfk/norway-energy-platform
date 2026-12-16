@@ -16,10 +16,10 @@ import os
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from pathlib import Path
 
 from ingestion.common.http import IngestionError, get_with_retry
-from ingestion.common.storage import write_file, write_raw
+from ingestion.common.state import load_state, save_state
+from ingestion.common.storage import write_raw
 
 API_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
 SOURCE = "met"
@@ -49,21 +49,6 @@ def request_params(location):
     if location.get("elevation_m"):
         params["altitude"] = str(int(float(location["elevation_m"])))
     return params
-
-
-def load_state(path):
-    path = Path(path)
-    if not path.exists():
-        return {}
-    try:
-        return json.loads(path.read_text())
-    except ValueError:
-        log.warning("state file %s is unreadable; starting fresh", path)
-        return {}
-
-
-def save_state(path, state):
-    write_file(path, json.dumps(state, indent=2, sort_keys=True).encode())
 
 
 def _parse_http_date(text):
