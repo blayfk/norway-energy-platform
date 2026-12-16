@@ -2,7 +2,9 @@
 
 What the data looks like (checked against NVE sample records):
   * dato_Id is the SUNDAY that ends the ISO week (2020-11-15 is a Sunday, ISO week 46).
-  * fyllingsgrad is a fraction between 0 and 1; we store percent.
+  * fyllingsgrad is a fraction; we store percent. It is normally 0 to 1 but can exceed 1 when
+    a reservoir holds more than its nominal capacity (real rows reach about 102 percent, and
+    the stored energy then exceeds the capacity too), so values above 100 are kept.
   * omrType "EL" are the electricity price areas; omrnr 1 to 5 are NO1 to NO5
     (capacities in the samples fit: area 1 about 6 TWh, area 3 about 9, area 4 about 21).
   * Values are published on Wednesday at 13:00 Oslo time, for the week that ended the Sunday

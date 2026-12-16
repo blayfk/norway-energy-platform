@@ -30,6 +30,8 @@ resources:
           default: energy
         - name: frost_client_id
           default: ""
+        - name: entsoe_token
+          default: ""
         - name: met_user_agent
           default: ""
       tasks:
@@ -66,6 +68,17 @@ resources:
           depends_on: [{task_key: bronze_reservoir}]
           notebook_task:
             notebook_path: ../notebooks/22_silver_reservoir.py
+        - task_key: ingest_generation
+          notebook_task:
+            notebook_path: ../notebooks/09_ingest_entsoe_generation.py
+        - task_key: bronze_generation
+          depends_on: [{task_key: ingest_generation}]
+          notebook_task:
+            notebook_path: ../notebooks/13_bronze_generation.py
+        - task_key: silver_generation
+          depends_on: [{task_key: bronze_generation}]
+          notebook_task:
+            notebook_path: ../notebooks/23_silver_generation.py
         - task_key: gold_dim_location
           notebook_task:
             notebook_path: ../notebooks/30_gold_dim_location.py

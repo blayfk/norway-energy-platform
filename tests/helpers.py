@@ -104,3 +104,50 @@ def reservoir_record(week_end, area, fraction=0.5, prev=0.52, capacity=6.0, omr_
         "fyllingsgrad_forrige_uke": prev,
         "endring_fyllingsgrad": fraction - prev,
     }
+
+
+def generation_xml(series, root="GL_MarketDocument"):
+    """An ENTSO-E generation document. Each series is a dict with psr, points (list of MW or
+    None for a missing position), optional start, resolution, curve and consumption flag."""
+    ns = "urn:iec62325.351:tc57wg16:451-6:generationloaddocument:3:0"
+    parts = [f'<?xml version="1.0" encoding="utf-8"?><{root} xmlns="{ns}"><type>A75</type>']
+    for number, item in enumerate(series, 1):
+        resolution = item.get("resolution", "PT60M")
+        minutes = {"PT60M": 60, "PT15M": 15}[resolution]
+        start = item.get("start", "2026-12-13T23:00Z")
+        from datetime import datetime, timedelta
+
+        begin = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        end = (begin + timedelta(minutes=minutes * len(item["points"]))).strftime("%Y-%m-%dT%H:%MZ")
+        domain = "outBiddingZone" if item.get("consumption") else "inBiddingZone"
+        parts.append(
+            f"<TimeSeries><mRID>{number}</mRID><businessType>A01</businessType>"
+            f'<{domain}_Domain.mRID codingScheme="A01">10YNO-2--------T</{domain}_Domain.mRID>'
+            f"<quantity_Measure_Unit.name>MAW</quantity_Measure_Unit.name>"
+            f"<curveType>{item.get('curve', 'A01')}</curveType>"
+            f"<MktPSRType><psrType>{item['psr']}</psrType></MktPSRType>"
+            f"<Period><timeInterval><start>{start}</start><end>{end}</end></timeInterval>"
+            f"<resolution>{resolution}</resolution>"
+        )
+        for position, value in enumerate(item["points"], 1):
+            if value is not None:
+                parts.append(f"<Point><position>{position}</position><quantity>{value}</quantity></Point>")
+        parts.append("</Period></TimeSeries>")
+    parts.append(f"</{root}>")
+    return "".join(parts)
+
+
+ACK_TIMEOUT = (
+    '<?xml version="1.0" encoding="UTF-8"?><Acknowledgement_MarketDocument '
+    'xmlns="urn:iec62325.351:tc57wg16:451-1:acknowledgementdocument:7:0"><mRID>x</mRID>'
+    "<Reason><code>999</code><text>An unexpected error occurred: I/O error on POST request. "
+    "Timeout deadline: 5000 MILLISECONDS</text></Reason></Acknowledgement_MarketDocument>"
+)
+ACK_NO_DATA = ACK_TIMEOUT.replace(
+    "An unexpected error occurred: I/O error on POST request. Timeout deadline: 5000 MILLISECONDS",
+    "No matching data found for Data item Actual generation per type",
+).replace("<code>999</code>", "<code>999</code>")
+ACK_BAD_PARAMETER = ACK_TIMEOUT.replace(
+    "An unexpected error occurred: I/O error on POST request. Timeout deadline: 5000 MILLISECONDS",
+    "The combination of ProcessType and DocumentType is not valid",
+)
