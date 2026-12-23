@@ -1,4 +1,4 @@
-# ruff: noqa: E501  (generated SQL lines are long by nature)
+
 """Build SQL for gold.fct_zone_hour: one row per zone per UTC hour.
 
 The query is generated as text so it can run on Databricks (real table names)

@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Spark tests for gold.fct_zone_hour (skipped without PySpark)."""
 
 import os
@@ -12,9 +11,9 @@ if hasattr(time, "tzset"):
     time.tzset()
 
 pytest.importorskip("pyspark")
-from pyspark.sql import SparkSession  # noqa: E402
+from pyspark.sql import SparkSession
 
-from energy_platform.gold.fct_zone_hour import Tables, build_select_sql  # noqa: E402
+from energy_platform.gold.fct_zone_hour import Tables, build_select_sql
 
 T = Tables(
     power_price="v_price",

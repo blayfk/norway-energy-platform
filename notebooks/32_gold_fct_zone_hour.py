@@ -9,7 +9,7 @@
 # COMMAND ----------
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 # Same pattern as the other notebooks: make src/ importable from the Git folder.
 sys.path.append(os.path.abspath(os.path.join(os.getcwd(), "..", "src")))
@@ -25,7 +25,8 @@ start_s, end_s, zones_s = (
     dbutils.widgets.get(n).strip() for n in ("start", "end", "zones")
 )
 
-today = datetime.utcnow().date()
+#today = datetime.utcnow().date()
+today = datetime.now(UTC).date()
 start = (
     datetime.fromisoformat(start_s)
     if start_s
