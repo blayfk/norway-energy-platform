@@ -122,23 +122,15 @@ def test_spine_has_one_row_per_hour_even_when_empty(sp):
     rows = run(sp, "2026-06-10T00:00:00", "2026-06-10T06:00:00")
     assert len(rows) == 6
     r = rows[("NO2", ts("2026-06-10T03:00:00"))]
-    assert (
-        r.price_eur_mwh_avg is None
-        and r.gen_total_mw is None
-        and r.reservoir_fill_pct is None
-    )
+    assert r.price_eur_mwh_avg is None and r.gen_total_mw is None and r.reservoir_fill_pct is None
 
 
 def test_clock_change_days_have_23_and_25_hours(sp):
     setup_views(sp)
-    spring = run(
-        sp, "2026-03-28T23:00:00", "2026-03-29T22:00:00"
-    )  # whole Oslo day 29 Mar
+    spring = run(sp, "2026-03-28T23:00:00", "2026-03-29T22:00:00")  # whole Oslo day 29 Mar
     assert len(spring) == 23 and {r.hours_in_local_day for r in spring.values()} == {23}
     assert {r.date_local.isoformat() for r in spring.values()} == {"2026-03-29"}
-    autumn = run(
-        sp, "2026-10-24T22:00:00", "2026-10-25T23:00:00"
-    )  # whole Oslo day 25 Oct
+    autumn = run(sp, "2026-10-24T22:00:00", "2026-10-25T23:00:00")  # whole Oslo day 25 Oct
     assert len(autumn) == 25 and {r.hours_in_local_day for r in autumn.values()} == {25}
     first = autumn[("NO2", ts("2026-10-24T22:00:00"))]
     assert first.hour_local == ts("2026-10-25T00:00:00")
@@ -168,9 +160,7 @@ def test_price_hourly_and_quarterly(sp):
 def test_generation_hourly_mean_and_pumped_storage_zero(sp):
     gen = quarters(0, "B12", "hydro", 100.0) + quarters(0, "B19", "wind", 20.0)
     gen += quarters(1, "B12", "hydro", 200.0) + quarters(1, "B19", "wind", 40.0)
-    gen += quarters(
-        1, "B10", "hydro", 80.0, skip=(0, 1, 2)
-    )  # B10 only 1 quarter -> 20 MW mean
+    gen += quarters(1, "B10", "hydro", 80.0, skip=(0, 1, 2))  # B10 only 1 quarter -> 20 MW mean
     setup_views(sp, gen=gen)
     rows = run(sp, "2026-06-10T00:00:00", "2026-06-10T03:00:00")
     h0, h1 = (
@@ -183,23 +173,17 @@ def test_generation_hourly_mean_and_pumped_storage_zero(sp):
         120.0,
     )  # no B10 at all: 0 MW
     assert h0.gen_solar_mw == 0.0
-    assert h1.gen_hydro_mw == pytest.approx(220.0) and h1.gen_total_mw == pytest.approx(
-        260.0
-    )
+    assert h1.gen_hydro_mw == pytest.approx(220.0) and h1.gen_total_mw == pytest.approx(260.0)
 
 
 def test_incomplete_non_pumped_type_nulls_generation(sp):
-    gen = quarters(0, "B12", "hydro", 100.0) + quarters(
-        0, "B19", "wind", 20.0, skip=(2,)
-    )
+    gen = quarters(0, "B12", "hydro", 100.0) + quarters(0, "B19", "wind", 20.0, skip=(2,))
     gen += quarters(1, "B12", "hydro", 100.0) + quarters(1, "B19", "wind", 20.0)
     setup_views(sp, gen=gen)
     rows = run(sp, "2026-06-10T00:00:00", "2026-06-10T03:00:00")
     assert rows[("NO2", ts("2026-06-10T00:00:00"))].gen_total_mw is None
     assert rows[("NO2", ts("2026-06-10T01:00:00"))].gen_total_mw == 120.0
-    assert (
-        rows[("NO2", ts("2026-06-10T02:00:00"))].gen_total_mw is None
-    )  # nothing reported at all
+    assert rows[("NO2", ts("2026-06-10T02:00:00"))].gen_total_mw is None  # nothing reported at all
 
 
 def test_observations_weighted_active_only_and_null_aware(sp):
@@ -250,10 +234,7 @@ def test_forecast_uses_latest_run_before_cutoff(sp):
 def test_forecast_missing_when_only_late_runs_exist(sp):
     v = ts("2026-06-10T12:00:00")
     setup_views(sp, fc=[("a", ts("2026-06-09T09:00:00"), v, 5.0, 1.0, 0.0)])
-    assert (
-        run(sp, "2026-06-10T10:00:00", "2026-06-10T14:00:00")[("NO2", v)].fcst_temp_c
-        is None
-    )
+    assert run(sp, "2026-06-10T10:00:00", "2026-06-10T14:00:00")[("NO2", v)].fcst_temp_c is None
 
 
 def test_reservoir_as_of_published_at(sp):
@@ -263,9 +244,7 @@ def test_reservoir_as_of_published_at(sp):
     ]
     setup_views(sp, res=res)
     rows = run(sp, "2026-12-16T10:00:00", "2026-12-23T13:00:00")
-    assert (
-        rows[("NO2", ts("2026-12-16T10:00:00"))].reservoir_fill_pct is None
-    )  # not public yet
+    assert rows[("NO2", ts("2026-12-16T10:00:00"))].reservoir_fill_pct is None  # not public yet
     assert rows[("NO2", ts("2026-12-16T11:00:00"))].reservoir_fill_pct == 50.0
     assert rows[("NO2", ts("2026-12-23T10:00:00"))].reservoir_fill_pct == 50.0
     last = rows[("NO2", ts("2026-12-23T11:00:00"))]

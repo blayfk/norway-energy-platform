@@ -28,7 +28,8 @@ FULL = [
 @pytest.fixture(scope="module")
 def spark():
     session = (
-        SparkSession.builder.master("local[1]").appName("tests")
+        SparkSession.builder.master("local[1]")
+        .appName("tests")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.shuffle.partitions", "1")
         .config("spark.ui.enabled", "false")
@@ -47,12 +48,14 @@ def _wide(df):
 
 
 def test_matches_the_reference_parser(spark):
-    doc = frost_doc([
-        ("SN47300", 0, FULL),
-        ("SN47300", 1, FULL + [frost_obs("dew_point_temperature", 4.0, "degC")]),
-        ("SN40880", 0, FULL + [frost_obs("surface_snow_thickness", -1, "cm")]),
-        ("SN40880", 1, [frost_obs("air_temperature", -5.5, "degC", quality=2)]),
-    ])
+    doc = frost_doc(
+        [
+            ("SN47300", 0, FULL),
+            ("SN47300", 1, FULL + [frost_obs("dew_point_temperature", 4.0, "degC")]),
+            ("SN40880", 0, FULL + [frost_obs("surface_snow_thickness", -1, "cm")]),
+            ("SN40880", 1, [frost_obs("air_temperature", -5.5, "degC", quality=2)]),
+        ]
+    )
     bronze = _bronze(spark, (doc, PATH.format(stamp="20261202T080000Z")))
     readings = parse_observation_readings(bronze)
     assert find_bad_readings(readings).count() == 0
@@ -70,20 +73,33 @@ def test_matches_the_reference_parser(spark):
 
 
 def test_newest_fetch_wins_and_old_hours_are_kept(spark):
-    older = frost_doc([("SN47300", 0, [frost_obs("air_temperature", 5.0, "degC")]),
-                       ("SN47300", 1, [frost_obs("air_temperature", 5.5, "degC")])])
+    older = frost_doc(
+        [
+            ("SN47300", 0, [frost_obs("air_temperature", 5.0, "degC")]),
+            ("SN47300", 1, [frost_obs("air_temperature", 5.5, "degC")]),
+        ]
+    )
     newer = frost_doc([("SN47300", 1, [frost_obs("air_temperature", 7.0, "degC")])])
-    bronze = _bronze(spark, (older, PATH.format(stamp="20261202T080000Z")),
-                     (newer, PATH.format(stamp="20261202T120000Z")))
-    rows = {r.observed_at: r.temp_c for r in _wide(pivot_observations(
-        parse_observation_readings(bronze))).collect()}
+    bronze = _bronze(
+        spark,
+        (older, PATH.format(stamp="20261202T080000Z")),
+        (newer, PATH.format(stamp="20261202T120000Z")),
+    )
+    rows = {
+        r.observed_at: r.temp_c
+        for r in _wide(pivot_observations(parse_observation_readings(bronze))).collect()
+    }
     assert rows == {"2026-12-01 00:00:00": 5.0, "2026-12-01 01:00:00": 7.0}
 
 
 def test_best_quality_wins_within_one_file(spark):
-    both = [frost_obs("air_temperature", 9.9, "degC", quality=3),
-            frost_obs("air_temperature", 6.4, "degC", quality=0)]
-    bronze = _bronze(spark, (frost_doc([("SN47300", 0, both)]), PATH.format(stamp="20261202T080000Z")))
+    both = [
+        frost_obs("air_temperature", 9.9, "degC", quality=3),
+        frost_obs("air_temperature", 6.4, "degC", quality=0),
+    ]
+    bronze = _bronze(
+        spark, (frost_doc([("SN47300", 0, both)]), PATH.format(stamp="20261202T080000Z"))
+    )
     assert pivot_observations(parse_observation_readings(bronze)).collect()[0].temp_c == 6.4
 
 

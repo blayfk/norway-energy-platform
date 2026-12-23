@@ -9,8 +9,11 @@ from tests.fakes import FakeResponse, FakeSession
 from tests.helpers import reservoir_record
 
 NOW = datetime(2026, 12, 16, 14, 0, 0, tzinfo=timezone.utc)
-RECORDS = [reservoir_record("2026-12-06", 2), reservoir_record("2026-12-06", 1),
-           reservoir_record("2026-11-29", 2)]
+RECORDS = [
+    reservoir_record("2026-12-06", 2),
+    reservoir_record("2026-12-06", 1),
+    reservoir_record("2026-11-29", 2),
+]
 
 
 def _resp(records):
@@ -29,8 +32,9 @@ def test_only_changed_responses_are_stored(tmp_path):
     assert len(first) == 1
     assert "nve/magasinstatistikk/2026/12/16/reservoir_20261216T140000Z.json" in first[0].as_posix()
     # same data in a different order: nothing new
-    second = run(tmp_path / "raw", state, session=FakeSession([_resp(list(reversed(RECORDS)))]),
-                 now=NOW)
+    second = run(
+        tmp_path / "raw", state, session=FakeSession([_resp(list(reversed(RECORDS)))]), now=NOW
+    )
     assert second == []
     # a revised value: stored again
     revised = [dict(RECORDS[0], fyllingsgrad=0.9)] + RECORDS[1:]
@@ -39,7 +43,11 @@ def test_only_changed_responses_are_stored(tmp_path):
 
 
 def test_bad_responses_are_errors():
-    for bad in (FakeResponse(404), FakeResponse(200, b"not json"), FakeResponse(200, b"[]"),
-                FakeResponse(200, b'[{"x": 1}]')):
+    for bad in (
+        FakeResponse(404),
+        FakeResponse(200, b"not json"),
+        FakeResponse(200, b"[]"),
+        FakeResponse(200, b'[{"x": 1}]'),
+    ):
         with pytest.raises(IngestionError):
             fetch(session=FakeSession([bad]))

@@ -97,7 +97,9 @@ def parse_observation_readings(bronze: DataFrame) -> DataFrame:
     is_snow = F.col("column") == "snow_depth_cm"
     return (
         known.withColumn("unit_ok", F.when(F.col("column").isNotNull(), _unit_ok()).otherwise(True))
-        .withColumn("bad_snow", is_snow & (F.col("raw_value") < 0) & (F.col("raw_value") != NO_SNOW_CODE))
+        .withColumn(
+            "bad_snow", is_snow & (F.col("raw_value") < 0) & (F.col("raw_value") != NO_SNOW_CODE)
+        )
         .withColumn(
             "value",
             F.when(is_snow & (F.col("raw_value") == NO_SNOW_CODE), F.lit(0.0)).otherwise(
@@ -131,6 +133,8 @@ def pivot_observations(readings: DataFrame) -> DataFrame:
         F.max(F.when(F.col("column") == column, F.col("value"))).alias(column)
         for column in VALUE_COLUMNS
     ]
-    aggregates.append(F.max(F.when(F.col("rank") != NO_QUALITY, F.col("rank"))).alias("quality_code"))
+    aggregates.append(
+        F.max(F.when(F.col("rank") != NO_QUALITY, F.col("rank"))).alias("quality_code")
+    )
     wide = best.groupBy(*KEY).agg(*aggregates)
     return wide.withColumn("quality_code", F.col("quality_code").cast("int")).select(*KEY, *VALUES)

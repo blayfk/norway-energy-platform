@@ -30,9 +30,9 @@ schema = T.StructType(
         T.StructField("nve_area_id", T.IntegerType(), False),
     ]
 )
-spark.createDataFrame([tuple(r[c.name] for c in schema) for r in rows], schema).createOrReplaceTempView(
-    "zones_src"
-)
+spark.createDataFrame(
+    [tuple(r[c.name] for c in schema) for r in rows], schema
+).createOrReplaceTempView("zones_src")
 
 # COMMAND ----------
 display(spark.sql(build_dim_zone_merge(f"{catalog}.gold.dim_zone", "zones_src")))

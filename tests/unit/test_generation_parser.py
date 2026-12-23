@@ -31,7 +31,9 @@ def test_points_become_intervals_with_type_name_and_group():
 def test_each_production_type_gets_its_own_rows():
     rows = _rows([{"psr": "B12", "points": [1000, 1100]}, {"psr": "B19", "points": [50, 60]}])
     assert {(r["production_type"], r["production_group"]) for r in rows} == {
-        ("B12", "hydro"), ("B19", "wind")}
+        ("B12", "hydro"),
+        ("B19", "wind"),
+    }
 
 
 def test_quarter_hour_series_keep_their_resolution():
@@ -51,8 +53,9 @@ def test_variable_block_series_repeat_the_previous_value():
 
 
 def test_consumption_series_are_not_generation():
-    rows = _rows([{"psr": "B10", "points": [5, 5]},
-                  {"psr": "B10", "points": [80, 80], "consumption": True}])
+    rows = _rows(
+        [{"psr": "B10", "points": [5, 5]}, {"psr": "B10", "points": [80, 80], "consumption": True}]
+    )
     assert [r["generation_mw"] for r in rows] == [5.0, 5.0]
 
 

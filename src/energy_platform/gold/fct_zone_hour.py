@@ -1,4 +1,3 @@
-
 """Build SQL for gold.fct_zone_hour: one row per zone per UTC hour.
 
 The query is generated as text so it can run on Databricks (real table names)
@@ -70,8 +69,7 @@ def build_select_sql(
         for g in GROUPS
     )
     group_out = ",\n  ".join(
-        f"CASE WHEN gc.hour_complete THEN g.gen_{g}_mw END AS gen_{g}_mw"
-        for g in GROUPS
+        f"CASE WHEN gc.hour_complete THEN g.gen_{g}_mw END AS gen_{g}_mw" for g in GROUPS
     )
     cutoff = (
         f"to_utc_timestamp(CAST(date_sub(to_date(from_utc_timestamp(valid_at, '{TZ}')), 1) "
@@ -200,9 +198,7 @@ def build_merge_sql(target: str, source_view: str, columns: list[str]) -> str:
     """MERGE the built rows into the target on (zone, hour_utc), and remove target rows
     in the rebuilt window that no longer exist in the source (never the case for a spine,
     but keeps reruns exact)."""
-    assign = ", ".join(
-        f"t.{c} = s.{c}" for c in columns if c not in ("zone", "hour_utc")
-    )
+    assign = ", ".join(f"t.{c} = s.{c}" for c in columns if c not in ("zone", "hour_utc"))
     cols = ", ".join(columns)
     vals = ", ".join(f"s.{c}" for c in columns)
     return (

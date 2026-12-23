@@ -67,22 +67,43 @@ def test_request_parameters_and_login():
 def test_no_data_responses_return_none():
     for status in (404, 412):
         session = FakeSession([FakeResponse(status)])
-        assert fetch_chunk("SN1", date(2026, 12, 1), date(2026, 12, 2), "c", session=session) is None
+        assert (
+            fetch_chunk("SN1", date(2026, 12, 1), date(2026, 12, 2), "c", session=session) is None
+        )
 
 
 def test_auth_failure_and_bad_payload_are_errors():
     with pytest.raises(IngestionError):
-        fetch_chunk("SN1", date(2026, 12, 1), date(2026, 12, 2), "c",
-                    session=FakeSession([FakeResponse(401)]))
+        fetch_chunk(
+            "SN1",
+            date(2026, 12, 1),
+            date(2026, 12, 2),
+            "c",
+            session=FakeSession([FakeResponse(401)]),
+        )
     with pytest.raises(IngestionError):
-        fetch_chunk("SN1", date(2026, 12, 1), date(2026, 12, 2), "c",
-                    session=FakeSession([FakeResponse(200, b'{"x": 1}')]))
+        fetch_chunk(
+            "SN1",
+            date(2026, 12, 1),
+            date(2026, 12, 2),
+            "c",
+            session=FakeSession([FakeResponse(200, b'{"x": 1}')]),
+        )
 
 
 def test_run_writes_one_file_per_station_and_window(locations_csv, tmp_path):
     session = FakeSession([FakeResponse(200, GOOD)] * 4)
-    paths = run(locations_csv, date(2026, 12, 1), date(2026, 12, 4), tmp_path / "raw",
-                session=session, client_id="c", chunk_days=2, pause=0, now=NOW)
+    paths = run(
+        locations_csv,
+        date(2026, 12, 1),
+        date(2026, 12, 4),
+        tmp_path / "raw",
+        session=session,
+        client_id="c",
+        chunk_days=2,
+        pause=0,
+        now=NOW,
+    )
     # 2 stations x 2 windows (Dec 1-3 and Dec 3-4)
     assert len(paths) == 4
     names = sorted(p.name for p in paths)

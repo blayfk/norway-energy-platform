@@ -64,8 +64,15 @@ def forecast_doc(updated_at="2026-12-12T14:30:45Z", temp=6.1):
 
 
 def frost_obs(element, value, unit, quality=0):
-    return {"elementId": element, "value": value, "unit": unit, "qualityCode": quality,
-            "timeOffset": "PT0H", "timeResolution": "PT1H", "timeSeriesId": 0}
+    return {
+        "elementId": element,
+        "value": value,
+        "unit": unit,
+        "qualityCode": quality,
+        "timeOffset": "PT0H",
+        "timeResolution": "PT1H",
+        "timeSeriesId": 0,
+    }
 
 
 def frost_doc(items):
@@ -131,7 +138,9 @@ def generation_xml(series, root="GL_MarketDocument"):
         )
         for position, value in enumerate(item["points"], 1):
             if value is not None:
-                parts.append(f"<Point><position>{position}</position><quantity>{value}</quantity></Point>")
+                parts.append(
+                    f"<Point><position>{position}</position><quantity>{value}</quantity></Point>"
+                )
         parts.append("</Period></TimeSeries>")
     parts.append(f"</{root}>")
     return "".join(parts)
