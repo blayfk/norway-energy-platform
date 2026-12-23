@@ -84,6 +84,7 @@ def fetch_window(document_type, params, start, end, token, session=None, sleep=t
         is_retryable=is_backend_timeout,
         max_attempts=6,
         base_delay=5.0,
+        timeout=120,
         sleep=sleep,
     )
     reason = ack_reason(resp.content)
@@ -93,7 +94,8 @@ def fetch_window(document_type, params, start, end, token, session=None, sleep=t
         if "no matching data" in reason[1].lower():
             return None
         raise IngestionError(f"ENTSO-E answered: {reason[1] or reason[0]}")
-    raise IngestionError(f"ENTSO-E returned HTTP {resp.status_code}")
+    body = resp.content.decode("utf-8", errors="replace").replace(token, "***")[:200]
+    raise IngestionError(f"ENTSO-E returned HTTP {resp.status_code}: {body!r}")
 
 
 def fetch_generation_day(zone, eic, day: date, token, session=None, sleep=time.sleep):

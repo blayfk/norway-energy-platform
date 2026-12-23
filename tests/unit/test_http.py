@@ -46,3 +46,10 @@ def test_custom_rule_retries_a_400_that_is_really_a_backend_timeout():
     resp = get_with_retry(URL, session=session, is_retryable=backend_timeout, sleep=lambda s: None)
     assert resp.status_code == 200
     assert session.calls == 2
+
+def test_non_standard_server_errors_are_retried_too():
+    session = FakeSession([FakeResponse(599), FakeResponse(520), FakeResponse(200, b"ok")])
+    resp = get_with_retry(URL, session=session, sleep=lambda s: None)
+    assert resp.status_code == 200 and session.calls == 3
+
+
