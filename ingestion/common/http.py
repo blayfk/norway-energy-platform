@@ -50,7 +50,8 @@ def get_with_retry(
             reason = type(exc).__name__
         else:
             extra = is_retryable is not None and is_retryable(resp)
-            if resp.status_code not in RETRY_STATUS and not extra:
+            server_error = resp.status_code in RETRY_STATUS or resp.status_code >= 500
+            if not server_error and not extra:
                 return resp
             reason = f"HTTP {resp.status_code}"
         log.warning("attempt %d/%d failed for %s: %s", attempt, max_attempts, url, reason)

@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS energy.silver.reservoir_weekly (
   week_end           DATE      NOT NULL COMMENT 'Sunday of the ISO week; this is the date NVE reports (dato_Id)',
   iso_year           INT       NOT NULL,
   iso_week           INT       NOT NULL,
-  fill_pct           DOUBLE    NOT NULL COMMENT 'Reservoir filling in percent, 0 to 100 (NVE reports a fraction)',
+  fill_pct           DOUBLE    NOT NULL COMMENT 'Reservoir filling in percent. Normally 0 to 100, can reach about 102 when a reservoir exceeds nominal capacity (NVE reports a fraction)',
   capacity_twh       DOUBLE    COMMENT 'Reservoir capacity in TWh',
   energy_twh         DOUBLE    COMMENT 'Stored energy in TWh',
   fill_pct_prev_week DOUBLE    COMMENT 'Filling in percent one week earlier',
