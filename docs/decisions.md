@@ -21,3 +21,17 @@
 | D-015 | Reservoir week convention | week_end is the Sunday NVE reports (dato_Id); week_start is the Monday; fill stored as percent; published_at is Wednesday 13:00 Oslo time after week_end | Verified against NVE's records and next-publication field. published_at prevents as-of joins from using a value before it was public |
 | D-016 | Price source after ENTSO-E recovered | Keep hvakosterstrommen.no for prices; use ENTSO-E for generation (and later load and flows) | Same Nord Pool prices, already working. Two writers to one silver table would overwrite each other; ENTSO-E prices can be added as a cross-check later |
 | D-017 | Generation resolution | Stored as delivered (PT15M for NO2); gold averages to the hour | Quarter-hour data is the source truth; resolution is part of the key |
+
+## D-018: Pumped storage (B10) gaps
+Status: proposed (confirm in week 4 against the consumption series).
+Pumped storage reports only while it generates, so absent intervals are normal (B10: 4,222 rows against 5,036 for the other production types over the same period).
+Rule: in gold.fct_zone_hour an absent B10 interval counts as 0 MW. Any other production type that is missing minutes in an hour makes the generation columns null for that hour, so a low total is never silently wrong. Generation check 3 excludes B10.
+
+## D-019: fct_zone_hour build rules (week 4)
+- Spine: every UTC hour in the rebuilt window for each zone, so missing data shows up as null, never as a missing row.
+- Price: mean, min and max of the intervals in the hour (works for PT60M and PT15M).
+- Generation: hourly mean MW = sum(MW x minutes) / 60 per production group (hydro, wind, thermal, solar, other).
+- Weather observations: weighted mean over the zone's active stations; null-aware per variable.
+- Forecast: per location the latest run issued at or before 10:00 Oslo the day before the delivery day (D-002), then weighted mean over active forecast locations. fcst_issued_at records the run used.
+- Reservoir: latest week with published_at at or before the hour (D-015).
+- Writes use MERGE on (zone, hour_utc); the notebook rebuilds the last 14 days by default and is the backfill tool via start and end.
