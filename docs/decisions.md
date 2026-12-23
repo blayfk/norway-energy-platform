@@ -20,3 +20,4 @@
 | D-014 | NVE reservoir source | biapi.nve.no Magasinstatistikk, HentOffentligData | The older nvebiapi.nve.no host is deprecated and no longer reachable |
 | D-015 | Reservoir week convention | week_end is the Sunday NVE reports (dato_Id); week_start is the Monday; fill stored as percent; published_at is Wednesday 13:00 Oslo time after week_end | Verified against NVE's records and next-publication field. published_at prevents as-of joins from using a value before it was public |
 | D-016 | Price source after ENTSO-E recovered | Keep hvakosterstrommen.no for prices; use ENTSO-E for generation (and later load and flows) | Same Nord Pool prices, already working. Two writers to one silver table would overwrite each other; ENTSO-E prices can be added as a cross-check later |
+| D-017 | Generation resolution | Stored as delivered (PT15M for NO2); gold averages to the hour | Quarter-hour data is the source truth; resolution is part of the key |

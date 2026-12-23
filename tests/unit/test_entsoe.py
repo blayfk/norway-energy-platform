@@ -106,3 +106,10 @@ def test_run_needs_a_token_and_a_known_zone(tmp_path, monkeypatch):
 
 def test_zone_codes_come_from_the_config_file():
     assert zone_eic_codes("config/zones.csv")["NO2"] == "10YNO-2--------T"
+
+def test_the_token_never_appears_in_an_error_message():
+    bad = FakeSession([FakeResponse(403, b"denied for key secret-token-123")])
+    with pytest.raises(IngestionError) as excinfo:
+        fetch_generation_day("NO2", "e", date(2026, 12, 14), "secret-token-123", session=bad,
+                             sleep=NO_SLEEP)
+    assert "secret-token-123" not in str(excinfo.value)
