@@ -38,7 +38,11 @@ start = date.fromisoformat(start_text) if start_text else today - timedelta(days
 end = date.fromisoformat(end_text) if end_text else today + timedelta(days=1)
 
 paths = run(
-    zone, start, end, f"/Volumes/{catalog}/bronze/raw",
-    zones_path=os.path.join(repo_root, "config", "zones.csv"), token=token,
+    zone,
+    start,
+    end,
+    f"/Volumes/{catalog}/bronze/raw",
+    zones_path=os.path.join(repo_root, "config", "zones.csv"),
+    token=token,
 )
 print(f"{zone}: wrote {len(paths)} files for {start} to {end} (end exclusive)")

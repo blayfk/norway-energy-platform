@@ -132,8 +132,16 @@ def run(
             log.info("%s: no generation data for %s", zone, day)
         else:
             written.append(
-                write_raw(out_dir, SOURCE, GENERATION_DATASET, day, zone, payload,
-                          fetched_at=now, ext="xml")
+                write_raw(
+                    out_dir,
+                    SOURCE,
+                    GENERATION_DATASET,
+                    day,
+                    zone,
+                    payload,
+                    fetched_at=now,
+                    ext="xml",
+                )
             )
         day += timedelta(days=1)
         if pause and day < end:

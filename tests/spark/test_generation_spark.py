@@ -21,7 +21,8 @@ PATH = "dbfs:/Volumes/energy/bronze/raw/entsoe/generation_per_type/2026/12/14/NO
 @pytest.fixture(scope="module")
 def spark():
     session = (
-        SparkSession.builder.master("local[1]").appName("tests")
+        SparkSession.builder.master("local[1]")
+        .appName("tests")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.shuffle.partitions", "1")
         .config("spark.ui.enabled", "false")
@@ -35,13 +36,18 @@ def _bronze(spark, *files):
     return spark.createDataFrame(files, ["value", "_source_file"])
 
 
-SERIES = [{"psr": "B12", "points": [1000, 1100, 900]}, {"psr": "B19", "points": [50, None, 70]},
-          {"psr": "B10", "points": [80, 80, 80], "consumption": True}]
+SERIES = [
+    {"psr": "B12", "points": [1000, 1100, 900]},
+    {"psr": "B19", "points": [50, None, 70]},
+    {"psr": "B10", "points": [80, 80, 80], "consumption": True},
+]
 
 
 def test_matches_the_reference_parser(spark):
     xml = generation_xml(SERIES)
-    parsed = parse_generation_rows(_bronze(spark, (xml, PATH.format(stamp="20261215T120000Z"))), TYPES)
+    parsed = parse_generation_rows(
+        _bronze(spark, (xml, PATH.format(stamp="20261215T120000Z"))), TYPES
+    )
     assert find_bad_rows(parsed).count() == 0
     got = {(r.production_type, str(r.interval_start)): r for r in latest_per_key(parsed).collect()}
     reference = parse_generation(xml.encode(), "NO2", TYPES)
@@ -56,8 +62,11 @@ def test_matches_the_reference_parser(spark):
 def test_newest_fetch_wins_for_revised_data(spark):
     old = generation_xml([{"psr": "B12", "points": [1000]}])
     new = generation_xml([{"psr": "B12", "points": [1010]}])
-    bronze = _bronze(spark, (old, PATH.format(stamp="20261215T120000Z")),
-                     (new, PATH.format(stamp="20261216T120000Z")))
+    bronze = _bronze(
+        spark,
+        (old, PATH.format(stamp="20261215T120000Z")),
+        (new, PATH.format(stamp="20261216T120000Z")),
+    )
     rows = latest_per_key(parse_generation_rows(bronze, TYPES)).collect()
     assert len(rows) == 1 and rows[0].generation_mw == 1010.0
 

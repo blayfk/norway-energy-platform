@@ -29,7 +29,9 @@ def parse_price_rows(bronze: DataFrame) -> DataFrame:
                 "int"
             ),
         )
-        .withColumn("resolution", F.concat(F.lit("PT"), F.col("minutes").cast("string"), F.lit("M")))
+        .withColumn(
+            "resolution", F.concat(F.lit("PT"), F.col("minutes").cast("string"), F.lit("M"))
+        )
         .withColumn("price_eur_mwh", F.round(F.col("EUR_per_kWh").cast("double") * 1000, 3))
         .select(
             "zone",
