@@ -68,9 +68,7 @@ def _end_of_local_day(
     return datetime(nxt.year, nxt.month, nxt.day, tzinfo=OSLO).astimezone(UTC)
 
 
-def evaluate(
-    rule: Rule, zone: str | None, latest_epoch: int | float | None, now_utc: datetime
-) -> Result:
+def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: datetime) -> Result:
     """Judge one dataset (and zone) at ``now_utc``."""
     if now_utc.tzinfo is None:
         raise ValueError("now_utc must be timezone-aware")

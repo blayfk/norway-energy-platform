@@ -1,4 +1,3 @@
-# ruff: noqa: E501
 """Spark tests for the quality assertions (skipped without PySpark)."""
 
 import os
@@ -85,24 +84,24 @@ def run_all(sp):
 
 
 def hour_row(h, **kw):
-    base = dict(
-        zone="NO2",
-        hour_utc=ts(f"2026-06-10T{h:02d}:00:00"),
-        date_local=d("2026-06-10"),
-        hours_in_local_day=24,
-        price_eur_mwh_avg=50.0,
-        gen_hydro_mw=1.0,
-        gen_wind_mw=1.0,
-        gen_thermal_mw=0.0,
-        gen_solar_mw=0.0,
-        gen_other_mw=0.0,
-        gen_total_mw=2.0,
-        obs_temp_c=10.0,
-        obs_wind_speed_ms=3.0,
-        fcst_issued_at=None,
-        reservoir_fill_pct=50.0,
-        reservoir_week_start=None,
-    )
+    base = {
+        "zone": "NO2",
+        "hour_utc": ts(f"2026-06-10T{h:02d}:00:00"),
+        "date_local": d("2026-06-10"),
+        "hours_in_local_day": 24,
+        "price_eur_mwh_avg": 50.0,
+        "gen_hydro_mw": 1.0,
+        "gen_wind_mw": 1.0,
+        "gen_thermal_mw": 0.0,
+        "gen_solar_mw": 0.0,
+        "gen_other_mw": 0.0,
+        "gen_total_mw": 2.0,
+        "obs_temp_c": 10.0,
+        "obs_wind_speed_ms": 3.0,
+        "fcst_issued_at": None,
+        "reservoir_fill_pct": 50.0,
+        "reservoir_week_start": None,
+    }
     base.update(kw)
     return tuple(base[c.split()[0]] for c in FCT_DDL.split(", "))
 
