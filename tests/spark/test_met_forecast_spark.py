@@ -20,7 +20,8 @@ PATH = "dbfs:/Volumes/energy/bronze/raw/met/locationforecast/2026/12/12/no2_utsi
 @pytest.fixture(scope="module")
 def spark():
     session = (
-        SparkSession.builder.master("local[1]").appName("tests")
+        SparkSession.builder.master("local[1]")
+        .appName("tests")
         .config("spark.sql.session.timeZone", "UTC")
         .config("spark.sql.shuffle.partitions", "1")
         .config("spark.ui.enabled", "false")
@@ -43,7 +44,9 @@ def _as_text(df):
 def test_matches_the_reference_parser(spark):
     doc = forecast_doc()
     bronze = _bronze(spark, (doc, PATH.format(stamp="20261212T150000Z")))
-    spark_rows = {r.valid_at: r for r in _as_text(latest_per_key(parse_forecast_rows(bronze))).collect()}
+    spark_rows = {
+        r.valid_at: r for r in _as_text(latest_per_key(parse_forecast_rows(bronze))).collect()
+    }
     reference = parse_forecast(doc, "no2_utsira")
     assert len(spark_rows) == len(reference) == 4
     for ref in reference:
@@ -60,16 +63,22 @@ def test_matches_the_reference_parser(spark):
 
 def test_a_refetched_run_does_not_create_duplicates(spark):
     doc = forecast_doc()
-    bronze = _bronze(spark, (doc, PATH.format(stamp="20261212T150000Z")),
-                     (doc, PATH.format(stamp="20261212T180000Z")))
+    bronze = _bronze(
+        spark,
+        (doc, PATH.format(stamp="20261212T150000Z")),
+        (doc, PATH.format(stamp="20261212T180000Z")),
+    )
     assert latest_per_key(parse_forecast_rows(bronze)).count() == 4
 
 
 def test_a_new_forecast_run_adds_rows_and_keeps_the_old_run(spark):
     old = forecast_doc("2026-12-12T14:30:45Z", temp=6.1)
     new = forecast_doc("2026-12-12T17:30:12Z", temp=5.0)
-    bronze = _bronze(spark, (old, PATH.format(stamp="20261212T150000Z")),
-                     (new, PATH.format(stamp="20261212T180000Z")))
+    bronze = _bronze(
+        spark,
+        (old, PATH.format(stamp="20261212T150000Z")),
+        (new, PATH.format(stamp="20261212T180000Z")),
+    )
     rows = latest_per_key(parse_forecast_rows(bronze))
     assert rows.count() == 8
     assert rows.select("issued_at").distinct().count() == 2

@@ -63,9 +63,11 @@ display(result)
 
 # COMMAND ----------
 
-display(spark.sql(f"""
+display(
+    spark.sql(f"""
 SELECT zone, resolution, count(*) AS rows,
        min(interval_start) AS first_interval, max(interval_start) AS last_interval
 FROM {catalog}.silver.power_price
 GROUP BY zone, resolution
-"""))
+""")
+)

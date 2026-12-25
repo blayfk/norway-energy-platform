@@ -1,0 +1,28 @@
+# Reference definitions for the week 5 jobs (the real jobs are configured in the Databricks UI).
+resources:
+  jobs:
+    data-monitor:
+      name: data-monitor
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 15 0/6 * * ?"
+        timezone_id: Europe/Oslo
+      email_notifications:
+        on_failure: ["<your email>"]
+      tasks:
+        - task_key: freshness
+          notebook_task:
+            notebook_path: notebooks/40_ops_freshness
+            source: GIT
+    daily-pipeline-additions:
+      # Add to the existing daily-pipeline job
+      tasks:
+        - task_key: quality_checks
+          depends_on: [{task_key: gold_fct_zone_hour}]
+          notebook_task:
+            notebook_path: notebooks/41_ops_quality
+            source: GIT
+      settings_to_add:
+        max_concurrent_runs: 1
+        timeout_seconds_per_task: 3600
+        retries_on_ingest_tasks: {max_retries: 2, min_retry_interval_millis: 600000}

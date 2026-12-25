@@ -21,11 +21,9 @@ spark.conf.set("spark.sql.session.timeZone", "UTC")
 dbutils.widgets.text("start", "")
 dbutils.widgets.text("end", "")
 dbutils.widgets.text("zones", "")
-start_s, end_s, zones_s = (
-    dbutils.widgets.get(n).strip() for n in ("start", "end", "zones")
-)
+start_s, end_s, zones_s = (dbutils.widgets.get(n).strip() for n in ("start", "end", "zones"))
 
-#today = datetime.utcnow().date()
+# today = datetime.utcnow().date()
 today = datetime.now(UTC).date()
 start = (
     datetime.fromisoformat(start_s)
@@ -41,10 +39,7 @@ if zones_s:
     zones = [z.strip().upper() for z in zones_s.split(",") if z.strip()]
 else:
     zones = sorted(
-        r.zone
-        for r in spark.sql(
-            "SELECT DISTINCT zone FROM energy.silver.power_price"
-        ).collect()
+        r.zone for r in spark.sql("SELECT DISTINCT zone FROM energy.silver.power_price").collect()
     )
 print(f"Window {start} to {end} (UTC), zones {zones}")
 assert zones, "no zones with price data"

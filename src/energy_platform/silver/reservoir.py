@@ -22,7 +22,9 @@ PUBLISH_TIME = time(13, 0)
 
 
 def published_at(week_end: date) -> datetime:
-    local = datetime.combine(week_end + timedelta(days=PUBLISH_DELAY_DAYS), PUBLISH_TIME, tzinfo=OSLO)
+    local = datetime.combine(
+        week_end + timedelta(days=PUBLISH_DELAY_DAYS), PUBLISH_TIME, tzinfo=OSLO
+    )
     return local.astimezone(timezone.utc)
 
 

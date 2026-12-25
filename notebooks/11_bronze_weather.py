@@ -46,10 +46,14 @@ def load_bronze(source_dir, checkpoint_name, target):
 
 # COMMAND ----------
 
-load_bronze(f"{raw_root}/met/locationforecast", "met_forecast_raw", f"{catalog}.bronze.met_forecast_raw")
+load_bronze(
+    f"{raw_root}/met/locationforecast", "met_forecast_raw", f"{catalog}.bronze.met_forecast_raw"
+)
 
 # COMMAND ----------
 
 load_bronze(
-    f"{raw_root}/frost/observations", "frost_observation_raw", f"{catalog}.bronze.frost_observation_raw"
+    f"{raw_root}/frost/observations",
+    "frost_observation_raw",
+    f"{catalog}.bronze.frost_observation_raw",
 )

@@ -44,9 +44,9 @@ schema = T.StructType(
         T.StructField("is_active", T.BooleanType(), False),
     ]
 )
-spark.createDataFrame([tuple(r[c.name] for c in schema) for r in rows], schema).createOrReplaceTempView(
-    "locations_src"
-)
+spark.createDataFrame(
+    [tuple(r[c.name] for c in schema) for r in rows], schema
+).createOrReplaceTempView("locations_src")
 
 # COMMAND ----------
 

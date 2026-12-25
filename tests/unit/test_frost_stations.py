@@ -9,12 +9,24 @@ from tests.fakes import FakeResponse, FakeSession
 
 PAYLOAD = {
     "data": [
-        {"id": "SN47300", "name": "UTSIRA FYR", "masl": 55,
-         "geometry": {"@type": "Point", "coordinates": [4.8783, 59.3077]}},
-        {"id": "SN42160", "name": "LISTA FYR", "masl": 14,
-         "geometry": {"@type": "Point", "coordinates": [6.56666, 58.10666]}},
-        {"id": "SN40880", "name": "HOVDEN - LUNDANE", "masl": 841,
-         "geometry": {"@type": "Point", "coordinates": [7.3, 59.55]}},
+        {
+            "id": "SN47300",
+            "name": "UTSIRA FYR",
+            "masl": 55,
+            "geometry": {"@type": "Point", "coordinates": [4.8783, 59.3077]},
+        },
+        {
+            "id": "SN42160",
+            "name": "LISTA FYR",
+            "masl": 14,
+            "geometry": {"@type": "Point", "coordinates": [6.56666, 58.10666]},
+        },
+        {
+            "id": "SN40880",
+            "name": "HOVDEN - LUNDANE",
+            "masl": 841,
+            "geometry": {"@type": "Point", "coordinates": [7.3, 59.55]},
+        },
     ]
 }
 

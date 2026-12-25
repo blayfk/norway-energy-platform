@@ -32,7 +32,9 @@ def read_locations(path):
                 "location_type": record["location_type"].strip(),
                 "latitude": float(record["latitude"]),
                 "longitude": float(record["longitude"]),
-                "elevation_m": int(float(record["elevation_m"])) if record["elevation_m"].strip() else None,
+                "elevation_m": int(float(record["elevation_m"]))
+                if record["elevation_m"].strip()
+                else None,
                 "zone": record["zone"].strip(),
                 "station_id": record["station_id"].strip() or None,
                 "weight": float(record["weight"]),

@@ -61,8 +61,9 @@ def test_elements_become_columns_of_one_row_per_station_and_hour():
 
 
 def test_snow_depth_is_read_when_the_station_reports_it():
-    rows = parse_observations(_doc([_item(6, FULL + [_obs("surface_snow_thickness", 12, "cm")],
-                                          source="SN40880:0")]))
+    rows = parse_observations(
+        _doc([_item(6, FULL + [_obs("surface_snow_thickness", 12, "cm")], source="SN40880:0")])
+    )
     assert rows[0]["station_id"] == "SN40880"
     assert rows[0]["snow_depth_cm"] == 12
 
@@ -98,7 +99,10 @@ def test_unknown_elements_are_ignored():
 
 
 def test_best_quality_reading_wins_when_an_element_appears_twice():
-    both = [_obs("air_temperature", 9.9, "degC", quality=3), _obs("air_temperature", 6.4, "degC", 0)]
+    both = [
+        _obs("air_temperature", 9.9, "degC", quality=3),
+        _obs("air_temperature", 6.4, "degC", 0),
+    ]
     rows = parse_observations(_doc([_item(0, both)]))
     assert rows[0]["temp_c"] == 6.4
 
@@ -118,8 +122,10 @@ def test_not_an_observation_document_is_rejected():
         parse_observations('{"hello": 1}')
 
 
-@pytest.mark.skipif(not (FIXTURES / "observations_utsira_2026-12-01.json").exists(),
-                    reason="no real Frost fixture saved")
+@pytest.mark.skipif(
+    not (FIXTURES / "observations_utsira_2026-12-01.json").exists(),
+    reason="no real Frost fixture saved",
+)
 def test_real_utsira_fixture():
     rows = parse_observations((FIXTURES / "observations_utsira_2026-12-01.json").read_bytes())
     assert len(rows) >= 20
@@ -134,8 +140,10 @@ def test_real_utsira_fixture():
     assert all(r["precip_1h_mm"] >= 0 for r in rows if r["precip_1h_mm"] is not None)
 
 
-@pytest.mark.skipif(not (FIXTURES / "observations_hovden_2026-12-01.json").exists(),
-                    reason="no real Frost fixture saved")
+@pytest.mark.skipif(
+    not (FIXTURES / "observations_hovden_2026-12-01.json").exists(),
+    reason="no real Frost fixture saved",
+)
 def test_real_hovden_fixture():
     rows = parse_observations((FIXTURES / "observations_hovden_2026-12-01.json").read_bytes())
     assert len(rows) >= 20

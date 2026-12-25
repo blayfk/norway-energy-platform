@@ -43,7 +43,12 @@ def _parse_udf(production_types):
     def parse(value, zone):
         try:
             rows = parse_generation(value.encode("utf-8"), zone, production_types)
-        except (ValueError, TypeError, AttributeError, KeyError):  # unreadable file: a bad row, not a crash
+        except (
+            ValueError,
+            TypeError,
+            AttributeError,
+            KeyError,
+        ):  # unreadable file: a bad row, not a crash
             return None
         iso = "%Y-%m-%d %H:%M:%S"
         return [
@@ -73,7 +78,9 @@ def parse_generation_rows(bronze: DataFrame, production_types) -> DataFrame:
         F.to_timestamp(F.regexp_extract("_source_file", FETCHED_PATTERN, 1), FETCHED_FORMAT).alias(
             "fetched_at"
         ),
-        F.explode_outer(parse(F.col("value"), F.regexp_extract("_source_file", ZONE_PATTERN, 1))).alias("r"),
+        F.explode_outer(
+            parse(F.col("value"), F.regexp_extract("_source_file", ZONE_PATTERN, 1))
+        ).alias("r"),
     )
     return base.select(
         "zone",

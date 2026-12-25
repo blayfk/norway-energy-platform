@@ -18,8 +18,12 @@ UA = "norway-energy-platform/0.1 test@example.com"
 GOOD = json.dumps(
     {"properties": {"meta": {"updated_at": "2026-12-12T14:30:00Z"}, "timeseries": [{"x": 1}]}}
 ).encode()
-UTSIRA = {"location_id": "no2_utsira", "latitude": "59.3065", "longitude": "4.8723",
-          "elevation_m": "55"}
+UTSIRA = {
+    "location_id": "no2_utsira",
+    "latitude": "59.3065",
+    "longitude": "4.8723",
+    "elevation_m": "55",
+}
 
 
 @pytest.fixture
@@ -86,18 +90,28 @@ def test_not_modified_returns_nothing_but_refreshes_expiry():
 
 def test_unexpected_status_and_bad_payload_are_errors():
     with pytest.raises(IngestionError):
-        fetch_location(UTSIRA, {}, session=FakeSession([FakeResponse(403)]),
-                       user_agent=UA, now=NOW)
+        fetch_location(UTSIRA, {}, session=FakeSession([FakeResponse(403)]), user_agent=UA, now=NOW)
     with pytest.raises(IngestionError):
-        fetch_location(UTSIRA, {}, session=FakeSession([FakeResponse(200, b'{"a": 1}')]),
-                       user_agent=UA, now=NOW)
+        fetch_location(
+            UTSIRA,
+            {},
+            session=FakeSession([FakeResponse(200, b'{"a": 1}')]),
+            user_agent=UA,
+            now=NOW,
+        )
 
 
 def test_run_writes_raw_files_and_remembers_state(locations_csv, tmp_path):
-    session = FakeSession([
-        FakeResponse(200, GOOD, {"Last-Modified": "L1", "Expires": "Sat, 12 Dec 2026 16:00:00 GMT"}),
-        FakeResponse(200, GOOD, {"Last-Modified": "L2", "Expires": "Sat, 12 Dec 2026 16:00:00 GMT"}),
-    ])
+    session = FakeSession(
+        [
+            FakeResponse(
+                200, GOOD, {"Last-Modified": "L1", "Expires": "Sat, 12 Dec 2026 16:00:00 GMT"}
+            ),
+            FakeResponse(
+                200, GOOD, {"Last-Modified": "L2", "Expires": "Sat, 12 Dec 2026 16:00:00 GMT"}
+            ),
+        ]
+    )
     out, state = tmp_path / "raw", tmp_path / "state" / "met.json"
     paths = run(locations_csv, out, state, session=session, user_agent=UA, now=NOW, pause=0)
     assert len(paths) == 2
@@ -106,8 +120,7 @@ def test_run_writes_raw_files_and_remembers_state(locations_csv, tmp_path):
     assert load_state(state)["no2_lista"]["last_modified"] == "L2"
 
     # a second run before expiry makes no requests at all
-    again = run(locations_csv, out, state, session=FakeSession([]), user_agent=UA, now=NOW,
-                pause=0)
+    again = run(locations_csv, out, state, session=FakeSession([]), user_agent=UA, now=NOW, pause=0)
     assert again == []
 
 

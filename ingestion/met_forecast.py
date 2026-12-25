@@ -127,7 +127,9 @@ def run(
         state[location_id] = entry
         if payload is not None:
             written.append(
-                write_raw(out_dir, SOURCE, DATASET, now.date(), location_id, payload, fetched_at=now)
+                write_raw(
+                    out_dir, SOURCE, DATASET, now.date(), location_id, payload, fetched_at=now
+                )
             )
         save_state(state_path, state)  # keep progress even if a later location fails
         if pause and index < len(locations) - 1:
