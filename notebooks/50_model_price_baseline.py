@@ -16,6 +16,7 @@ sys.path.append(os.path.abspath(os.path.join(os.getcwd(), "..", "src")))
 
 from energy_platform.models.price_baseline import (
     REQUIRED_COLUMNS,
+    WEATHER_MODELS,
     backtest,
     build_frame,
     metrics,
@@ -34,7 +35,15 @@ now_naive = pd.Timestamp(datetime.now(UTC)).tz_localize(None)
 frame = frame[frame["hour_utc"] < now_naive]
 pred = backtest(frame)
 assert not pred.empty, "not enough history for the backtest (needs about 4 weeks of prices)"
-scores = metrics(pred)
+# Two comparable scopes: all days (models without weather) and only days that have a stored forecast.
+no_weather = tuple(m for m in pred["model"].unique() if m not in WEATHER_MODELS)
+scores = pd.concat(
+    [
+        metrics(pred, models=no_weather).assign(scope="all_days"),
+        metrics(pred).assign(scope="forecast_days"),
+    ],
+    ignore_index=True,
+)
 print(scores.to_string(index=False))
 
 # COMMAND ----------
@@ -67,4 +76,4 @@ m["n_hours"] = m["n_hours"].astype("int64")
     .write.mode("append")
     .saveAsTable("energy.gold.model_metric")
 )
-display(spark.sql("SELECT * FROM energy.gold.v_model_metric_latest ORDER BY zone, mae"))
+display(spark.sql("SELECT * FROM energy.gold.v_model_metric_latest ORDER BY scope, zone, mae"))

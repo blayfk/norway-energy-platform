@@ -4,9 +4,11 @@
 1. `sql/setup/31_gold_forecast_error_view.sql`
 2. `sql/setup/32_gold_model_tables.sql`
 
+If you already ran `32_gold_model_tables.sql` earlier, also run `sql/setup/33_gold_model_metric_scope.sql` (adds the `scope` column and recreates the latest view). On a fresh install skip it.
+
 ## 2. First backtest
 Run `notebooks/50_model_price_baseline` once. It prints the scores and fills `gold.model_prediction` and `gold.model_metric`.
-Check: `SELECT * FROM energy.gold.v_model_metric_latest ORDER BY zone, mae;` (paste it to me and I will help interpret it).
+Check: `SELECT * FROM energy.gold.v_model_metric_latest ORDER BY scope, zone, mae;` (paste it to me and I will help interpret it).
 
 ## 3. Weekly job
 Create job `model-backtest`: one task running notebook 50 (serverless, Git on `main`), cron `0 30 7 ? * MON`, Europe/Oslo, email on failure, max concurrent runs 1.

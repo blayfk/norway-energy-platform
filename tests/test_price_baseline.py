@@ -27,7 +27,7 @@ def synthetic(days=60, seed=1, forecast_from_day=40):
         + 15 * np.sin((hod - 6) / 24 * 2 * np.pi)
         - 4 * wind
         - 1.5 * temp
-        + 8 * (local.dayofweek.to_numpy() >= 5)
+        + 8 * (local.day_of_week.to_numpy() >= 5)
         + rng.normal(0, 1.0, n)
     )
     df = pd.DataFrame(
@@ -121,3 +121,71 @@ def test_too_little_history_gives_no_predictions():
     frame = build_frame(synthetic(days=10))
     assert backtest(frame, BacktestConfig(min_train_days=21)).empty
     assert metrics(backtest(frame, BacktestConfig(min_train_days=21))).empty
+
+
+def drifting_level(days=70, seed=3, noise=12.0):
+    """Price = slowly falling daily level (random walk, drift -2/day) + hour shape + weekend + noise."""
+    rng = np.random.default_rng(seed)
+    hours = pd.date_range("2026-11-01 00:00", periods=days * 24, freq="h")
+    local = hours + pd.Timedelta(hours=1)
+    level_by_day = 200 + np.cumsum(rng.normal(-2.0, 6.0, days))
+    level = np.repeat(level_by_day, 24)
+    hod = local.hour.to_numpy()
+    price = (
+        level
+        + 35 * np.sin((hod - 6) / 24 * 2 * np.pi)
+        + 6 * (local.day_of_week.to_numpy() >= 5)
+        + rng.normal(0, noise, len(hours))
+    )
+    return pd.DataFrame(
+        {
+            "zone": "NO2",
+            "hour_utc": hours,
+            "hour_local": local,
+            "date_local": local.normalize(),
+            "price_eur_mwh_avg": price,
+            "obs_temp_c": 2.0,
+            "obs_wind_speed_ms": 6.0,
+            "fcst_temp_c": 2.0,
+            "fcst_wind_speed_ms": 6.0,
+            "reservoir_fill_pct": 55.0,
+        }
+    )
+
+
+def test_level_aware_models_handle_a_moving_price_level():
+    pred = backtest(build_frame(drifting_level()))
+    m = metrics(pred).set_index("model")
+    assert m["n_hours"].nunique() == 1
+    # v1 ridge is anchored on the whole history and lags the level; the v2 models track it
+    assert m.loc["level_shape", "mae"] < m.loc["ridge_cal", "mae"]
+    assert m.loc["ridge_lvl", "mae"] < m.loc["ridge_cal", "mae"]
+    assert abs(m.loc["ridge_lvl", "bias"]) < abs(m.loc["ridge_cal", "bias"])
+    assert m.loc["level_shape", "mae"] < m.loc["naive_w1", "mae"]
+
+
+def test_build_frame_level_features():
+    df = drifting_level(days=12)
+    f = build_frame(df)
+    day = pd.Timestamp("2026-11-09")
+    prev = df[df["date_local"] == day - pd.Timedelta(days=1)]["price_eur_mwh_avg"].mean()
+    row = f[f["date_local"] == day].iloc[0]
+    assert row["pdm"] == pytest.approx(prev)
+    last7 = [
+        df[df["date_local"] == day - pd.Timedelta(days=k)]["price_eur_mwh_avg"].mean()
+        for k in range(1, 8)
+    ]
+    assert row["pdm7"] == pytest.approx(np.mean(last7))
+    assert np.isnan(
+        f[f["date_local"] == pd.Timestamp("2026-11-02")]["pdm7"]
+    ).all()  # fewer than 5 earlier days
+
+
+def test_metrics_can_compare_a_subset_of_models():
+    pred = backtest(build_frame(synthetic()))
+    subset = metrics(pred, models=("naive_d1", "ridge_cal", "level_shape"))
+    assert set(subset["model"]) == {"naive_d1", "ridge_cal", "level_shape"}
+    full = metrics(pred)
+    assert (
+        subset["n_hours"].iloc[0] >= full["n_hours"].iloc[0]
+    )  # fewer models, at least as many common hours

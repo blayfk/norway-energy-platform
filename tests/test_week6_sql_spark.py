@@ -149,10 +149,52 @@ def test_model_and_health_datasets(sp):
     view(
         sp,
         "v_model_metric_latest",
-        "zone string, model string, n_hours long, mae double, rmse double, bias double, mae_vs_baseline_pct double, data_through date",
+        "scope string, zone string, model string, n_hours long, mae double, rmse double, bias double, mae_vs_baseline_pct double, data_through date",
         [
-            ("NO2", "naive_d1", 100, 10.0, 12.0, 0.0, 0.0, datetime(2026, 12, 24).date()),
-            ("NO2", "ridge_cal", 100, 6.0, 8.0, 0.1, -40.0, datetime(2026, 12, 24).date()),
+            (
+                "all_days",
+                "NO2",
+                "naive_d1",
+                100,
+                10.0,
+                12.0,
+                0.0,
+                0.0,
+                datetime(2026, 12, 24).date(),
+            ),
+            (
+                "all_days",
+                "NO2",
+                "ridge_cal",
+                100,
+                6.0,
+                8.0,
+                0.1,
+                -40.0,
+                datetime(2026, 12, 24).date(),
+            ),
+            (
+                "forecast_days",
+                "NO2",
+                "naive_d1",
+                20,
+                9.0,
+                11.0,
+                0.0,
+                0.0,
+                datetime(2026, 12, 24).date(),
+            ),
+            (
+                "forecast_days",
+                "NO2",
+                "naive_w1",
+                20,
+                1.0,
+                1.0,
+                0.0,
+                -90.0,
+                datetime(2026, 12, 24).date(),
+            ),
         ],
     )
     view(
@@ -178,7 +220,12 @@ def test_model_and_health_datasets(sp):
     )
     q = dataset(sp)
     board = q("d5_model_leaderboard.sql")
-    assert [r.model for r in board] == ["ridge_cal", "naive_d1"]
+    assert [(r.scope, r.model) for r in board] == [
+        ("all_days", "ridge_cal"),
+        ("all_days", "naive_d1"),
+        ("forecast_days", "naive_w1"),
+        ("forecast_days", "naive_d1"),
+    ]
     series = {r.series: r.price for r in q("d6_predicted_vs_actual.sql")}
     assert series == {
         "actual": 50.0,

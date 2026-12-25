@@ -18,6 +18,15 @@ ridge_wx     ridge_cal plus temperature and wind speed (and wind squared). It is
              which lets it learn from the whole history even though forecasts only exist
              since the collector started. It is only evaluated on days that have a forecast.
 
+Version 2 (the price level moved by more than 40 % in December and the v1 ridge models, anchored
+on older history, over-predicted by 20 EUR/MWh):
+
+level_shape  yesterday's mean price plus the typical hour-of-day deviation from the daily mean
+             (weekday/weekend aware) over the last ``train_days`` days
+ridge_lvl    ridge on the v1 calendar features plus yesterday's mean and the 7-day mean price,
+             fitted on a rolling window of ``train_days`` days
+ridge_lvl_wx ridge_lvl plus temperature and wind, as ridge_wx
+
 The backtest is rolling-origin: for each target day D the models are refit on days before D only.
 """
 
@@ -29,8 +38,12 @@ import numpy as np
 import pandas as pd
 
 NAIVE_MODELS = ("naive_d1", "naive_w1", "naive_blend")
-RIDGE_MODELS = ("ridge_cal", "ridge_wx")
-ALL_MODELS = NAIVE_MODELS + RIDGE_MODELS
+LEVEL_MODELS = ("level_shape",)
+RIDGE_MODELS = ("ridge_cal", "ridge_wx", "ridge_lvl", "ridge_lvl_wx")
+WEATHER_MODELS = ("ridge_wx", "ridge_lvl_wx")
+ROLLING_WINDOW_MODELS = ("level_shape", "ridge_lvl", "ridge_lvl_wx")
+LEVEL_FEATURE_MODELS = ("ridge_lvl", "ridge_lvl_wx")
+ALL_MODELS = NAIVE_MODELS + LEVEL_MODELS + RIDGE_MODELS
 BASELINE = "naive_d1"
 
 REQUIRED_COLUMNS = (
@@ -51,6 +64,7 @@ REQUIRED_COLUMNS = (
 class BacktestConfig:
     min_train_days: int = 21
     min_train_rows: int = 300
+    train_days: int = 28  # rolling window for the version 2 models
     ridge_alpha: float = 10.0
     models: tuple[str, ...] = ALL_MODELS
 
@@ -84,16 +98,40 @@ def build_frame(fct: pd.DataFrame) -> pd.DataFrame:
     ):
         df = df.merge(lagged(col, hours, name), on=["zone", "hour_utc"], how="left")
 
+    daily = df.groupby(["zone", "date_local"])["price"].agg(["mean", "count"]).reset_index()
+    daily["day_mean"] = daily["mean"].where(daily["count"] >= 20)
+    df = df.merge(daily[["zone", "date_local", "day_mean"]], on=["zone", "date_local"], how="left")
+    df["dev"] = df["price"] - df["day_mean"]
+
+    prev = daily[["zone", "date_local", "day_mean"]].copy()
+    shifted = []
+    for k in range(1, 8):
+        part = prev.copy()
+        part["date_local"] = part["date_local"] + pd.Timedelta(days=k)
+        shifted.append(part.rename(columns={"day_mean": f"m{k}"}))
+    lvl = shifted[0].rename(columns={"m1": "pdm"})
+    week = shifted[0].copy()
+    for part in shifted[1:]:
+        week = week.merge(part, on=["zone", "date_local"], how="outer")
+    mcols = [f"m{k}" for k in range(1, 8)]
+    week["pdm7"] = week[mcols].mean(axis=1).where(week[mcols].notna().sum(axis=1) >= 5)
+    df = df.merge(lvl, on=["zone", "date_local"], how="left")
+    df = df.merge(week[["zone", "date_local", "pdm7"]], on=["zone", "date_local"], how="left")
+
     df["hour"] = df["hour_local"].dt.hour
-    df["is_weekend"] = (df["hour_local"].dt.dayofweek >= 5).astype(float)
+    df["is_weekend"] = (df["hour_local"].dt.day_of_week >= 5).astype(float)
     return df.sort_values(["zone", "hour_utc"]).reset_index(drop=True)
 
 
-def _design(frame: pd.DataFrame, weather: str | None) -> tuple[np.ndarray, np.ndarray]:
+def _design(
+    frame: pd.DataFrame, weather: str | None, level: bool = False
+) -> tuple[np.ndarray, np.ndarray]:
     """Return (X, valid_mask). ``weather`` is None, ``"obs"`` (training) or ``"fcst"`` (prediction)."""
     hour_onehot = np.zeros((len(frame), 24))
     hour_onehot[np.arange(len(frame)), frame["hour"].to_numpy()] = 1.0
     cols = [frame["is_weekend"], frame["lag24"], frame["lag168"], frame["res_lag48"]]
+    if level:
+        cols += [frame["pdm"], frame["pdm7"]]
     if weather is not None:
         temp = frame[f"{'obs' if weather == 'obs' else 'fcst'}_temp_c"]
         wind = frame[f"{'obs' if weather == 'obs' else 'fcst'}_wind_speed_ms"]
@@ -131,6 +169,18 @@ def _naive(frame: pd.DataFrame, name: str) -> pd.Series:
     return (frame["lag24"] + frame["lag168"]) / 2
 
 
+def _level_shape(train: pd.DataFrame, target: pd.DataFrame) -> np.ndarray:
+    """Yesterday's mean price plus the typical deviation of this hour from its daily mean."""
+    tr = train[train["dev"].notna()]
+    by_hour_type = tr.groupby(["hour", "is_weekend"])["dev"].mean()
+    by_hour = tr.groupby("hour")["dev"].mean()
+    keys = pd.MultiIndex.from_frame(target[["hour", "is_weekend"]])
+    shape = by_hour_type.reindex(keys).to_numpy()
+    fallback = target["hour"].map(by_hour).to_numpy(dtype=float)
+    shape = np.where(np.isnan(shape), fallback, shape)
+    return target["pdm"].to_numpy(dtype=float) + shape
+
+
 def backtest(frame: pd.DataFrame, config: BacktestConfig | None = None) -> pd.DataFrame:
     """Rolling-origin predictions. One row per zone, model and target hour."""
     cfg = config or BacktestConfig()
@@ -146,19 +196,30 @@ def backtest(frame: pd.DataFrame, config: BacktestConfig | None = None) -> pd.Da
                 continue
             target = zf[zf["date_local"] == day]
             train = zf[zf["date_local"] < day]
+            window = train[train["date_local"] >= day - pd.Timedelta(days=cfg.train_days)]
             for model in cfg.models:
                 if model in NAIVE_MODELS:
                     pred = _naive(target, model)
                     keep = pred.notna()
                     rows, preds = target[keep], pred[keep].to_numpy()
+                elif model == "level_shape":
+                    if len(window) < cfg.min_train_rows:
+                        continue
+                    preds_all = _level_shape(window, target)
+                    keep = ~np.isnan(preds_all)
+                    rows, preds = target[keep], preds_all[keep]
                 else:
-                    weather = "fcst" if model == "ridge_wx" else None
-                    x_tr, ok_tr = _design(train, "obs" if weather else None)
-                    x_te, ok_te = _design(target, weather)
+                    weather = "fcst" if model in WEATHER_MODELS else None
+                    level = model in LEVEL_FEATURE_MODELS
+                    fit_on = window if model in ROLLING_WINDOW_MODELS else train
+                    x_tr, ok_tr = _design(fit_on, "obs" if weather else None, level)
+                    x_te, ok_te = _design(target, weather, level)
                     if ok_tr.sum() < cfg.min_train_rows or not ok_te.any():
                         continue
-                    reg = Ridge(cfg.ridge_alpha).fit(x_tr[ok_tr], train["price"].to_numpy()[ok_tr])
+                    reg = Ridge(cfg.ridge_alpha).fit(x_tr[ok_tr], fit_on["price"].to_numpy()[ok_tr])
                     rows, preds = target[ok_te], reg.predict(x_te[ok_te])
+                if rows.empty:
+                    continue
                 out.append(
                     pd.DataFrame(
                         {
@@ -175,17 +236,23 @@ def backtest(frame: pd.DataFrame, config: BacktestConfig | None = None) -> pd.Da
     return pd.concat(out, ignore_index=True)[cols] if out else pd.DataFrame(columns=cols)
 
 
-def metrics(pred: pd.DataFrame, common_only: bool = True) -> pd.DataFrame:
+def metrics(
+    pred: pd.DataFrame, common_only: bool = True, models: tuple[str, ...] | None = None
+) -> pd.DataFrame:
     """MAE, RMSE and bias per zone and model.
 
-    With ``common_only`` every model is scored on exactly the hours where all models have a
-    prediction, so the numbers are comparable. ``mae_vs_baseline_pct`` is the change in MAE
+    With ``common_only`` every model is scored on exactly the hours where all (selected) models
+    have a prediction, so the numbers are comparable. ``models`` restricts the comparison. ``mae_vs_baseline_pct`` is the change in MAE
     against ``naive_d1`` (negative is better).
     """
     cols = ["zone", "model", "n_hours", "mae", "rmse", "bias", "mae_vs_baseline_pct"]
     if pred.empty:
         return pd.DataFrame(columns=cols)
     pred = pred.copy()
+    if models is not None:
+        pred = pred[pred["model"].isin(models)]
+        if pred.empty:
+            return pd.DataFrame(columns=cols)
     if common_only:
         models = pred["model"].nunique()
         counts = pred.groupby(["zone", "hour_utc"])["model"].transform("nunique")
