@@ -21,11 +21,23 @@ Anything else is leakage. `tests/test_price_baseline.py::test_no_lookahead_futur
 | `ridge_cal` | Ridge regression on hour of day, weekend, price 24 h and 168 h earlier, reservoir. |
 | `ridge_wx` | `ridge_cal` plus temperature and wind speed (and wind squared). Trained on **observed** weather, applied to **forecast** weather, so it can learn from the full history. Scored only on days that have a stored forecast. |
 
+### Version 2 (after the first real run)
+The first backtest (14-25 December) showed the v1 ridge models over-predicting by about 20 EUR/MWh because the price level fell from about 230 to about 130 EUR/MWh and the models were anchored on older history. `naive_d1` won because it follows the level one day late. Version 2 adds:
+
+| Model | What it does |
+|---|---|
+| `level_shape` | Yesterday's mean price plus the typical deviation of this hour from its daily mean (weekday and weekend separately) over the last 28 days. No fitting. |
+| `ridge_lvl` | Ridge with yesterday's mean and the 7-day mean price as extra features, fitted on a rolling 28-day window. |
+| `ridge_lvl_wx` | `ridge_lvl` plus temperature and wind (trained on observed, applied to forecast). |
+
+`ridge_cal` and `ridge_wx` are kept unchanged so the improvement can be seen in the same table.
+
 ## Backtest
-Rolling origin: for each target day the models are refit on earlier days only (at least 21 days of history first). Scores use the hours where all models have a prediction, so they are comparable. Output: `gold.model_prediction` (rebuilt each run) and `gold.model_metric` (one set per run, history kept).
+Rolling origin: for each target day the models are refit on earlier days only (at least 21 days of history first). Scores use the hours where all compared models have a prediction, so they are comparable. Two scopes are stored in `scope`: `all_days` (models without weather, many days) and `forecast_days` (all models, only days with a stored forecast). Output: `gold.model_prediction` (rebuilt each run) and `gold.model_metric` (one set per run, history kept).
 
 ## Limits to state in the portfolio
 - Only about 6 weeks of price history and about 2 weeks of forecast history exist. Differences between models are noisy; read them as indicative, not conclusive. The numbers improve by themselves as days are added.
 - One zone (NO2), three weather locations with equal weights.
 - No load, cross-border flow or gas/CO2 price inputs. Those drive much of the price and are the natural next step.
+- No holiday feature yet: there is not enough history for the model to learn what a holiday does. Christmas days sit in the test window as plain outliers.
 - Daylight-saving days use exact 24 h and 168 h UTC lags, so on the two clock-change days the lag is one local hour off.

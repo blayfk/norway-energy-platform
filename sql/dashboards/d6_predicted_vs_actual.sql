@@ -2,8 +2,9 @@
 WITH best AS (
   SELECT m.zone, MIN(m.model) AS model
   FROM energy.gold.v_model_metric_latest m
-  JOIN (SELECT zone, MIN(mae) AS mae FROM energy.gold.v_model_metric_latest GROUP BY zone) x
+  JOIN (SELECT zone, MIN(mae) AS mae FROM energy.gold.v_model_metric_latest WHERE scope = 'all_days' GROUP BY zone) x
     ON x.zone = m.zone AND x.mae = m.mae
+  WHERE m.scope = 'all_days'
   GROUP BY m.zone
 ), last_day AS (SELECT MAX(date_local) AS d FROM energy.gold.model_prediction)
 SELECT p.zone, p.hour_utc, 'actual' AS series, p.y_true AS price

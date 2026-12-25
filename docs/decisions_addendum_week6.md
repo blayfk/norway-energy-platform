@@ -6,3 +6,6 @@ Baselines are naive_d1 (24 h earlier), naive_w1 (168 h earlier) and their mean. 
 
 ## D-024: Model job separate from the data pipeline
 The backtest runs in its own weekly job (model-backtest) and writes gold.model_prediction and gold.model_metric. It is not a task in daily-pipeline, so a model failure cannot block data builds. Forecast error is analysed from gold.v_forecast_error (every stored forecast run joined to station observations).
+
+## D-025: Price-level-aware models (version 2)
+The first backtest showed the level-anchored ridge models over-predicting by about 20 EUR/MWh when prices fell by more than 40 % in December. Added level_shape (yesterday's mean plus typical hourly deviation), ridge_lvl and ridge_lvl_wx (yesterday's mean and the 7-day mean as features, rolling 28-day training window). v1 models stay for comparison. Metrics carry a scope: all_days (models without weather) and forecast_days (all models).
