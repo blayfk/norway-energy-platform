@@ -32,6 +32,14 @@ The first backtest (14-25 December) showed the v1 ridge models over-predicting b
 
 `ridge_cal` and `ridge_wx` are kept unchanged so the improvement can be seen in the same table.
 
+### Version 3
+On the first v2 run `level_shape` matched `naive_d1`, but the ridge models were still biased upwards (+14 to +26 EUR/MWh): a regression that predicts the price *level* shrinks towards its training average, and in a falling market that shows up as a positive bias. v3 predicts the price *relative to yesterday's mean* so the level is carried over one-for-one:
+
+| Model | What it does |
+|---|---|
+| `ridge_rel` | Target is price minus yesterday's mean. Features: hour of day, weekend, yesterday's hourly deviation, last week's hourly deviation from its weekly level, reservoir. Rolling 28-day window. |
+| `ridge_rel_wx` | `ridge_rel` plus temperature and wind (trained on observed, applied to forecast). |
+
 ## Backtest
 Rolling origin: for each target day the models are refit on earlier days only (at least 21 days of history first). Scores use the hours where all compared models have a prediction, so they are comparable. Two scopes are stored in `scope`: `all_days` (models without weather, many days) and `forecast_days` (all models, only days with a stored forecast). Output: `gold.model_prediction` (rebuilt each run) and `gold.model_metric` (one set per run, history kept).
 

@@ -9,3 +9,6 @@ The backtest runs in its own weekly job (model-backtest) and writes gold.model_p
 
 ## D-025: Price-level-aware models (version 2)
 The first backtest showed the level-anchored ridge models over-predicting by about 20 EUR/MWh when prices fell by more than 40 % in December. Added level_shape (yesterday's mean plus typical hourly deviation), ridge_lvl and ridge_lvl_wx (yesterday's mean and the 7-day mean as features, rolling 28-day training window). v1 models stay for comparison. Metrics carry a scope: all_days (models without weather) and forecast_days (all models).
+
+## D-026: Relative-target ridge (version 3)
+The v2 ridge models were still biased upwards (+14 to +26 EUR/MWh) in a falling market. Added ridge_rel and ridge_rel_wx, which predict the price relative to yesterday's mean so the level carries over one-for-one. Notebook-to-table column lists are checked by tests/test_notebook_contracts.py after a missing scope column loaded nulls.

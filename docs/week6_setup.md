@@ -6,6 +6,9 @@
 
 If you already ran `32_gold_model_tables.sql` earlier, also run `sql/setup/33_gold_model_metric_scope.sql` (adds the `scope` column and recreates the latest view). On a fresh install skip it.
 
+If a previous run wrote rows without a scope, remove them and re-run the notebook:
+`DELETE FROM energy.gold.model_metric WHERE scope IS NULL;`
+
 ## 2. First backtest
 Run `notebooks/50_model_price_baseline` once. It prints the scores and fills `gold.model_prediction` and `gold.model_metric`.
 Check: `SELECT * FROM energy.gold.v_model_metric_latest ORDER BY scope, zone, mae;` (paste it to me and I will help interpret it).
