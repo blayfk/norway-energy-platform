@@ -65,6 +65,7 @@ m["n_hours"] = m["n_hours"].astype("int64")
     .select(
         "run_at",
         "data_through",
+        "scope",
         "zone",
         "model",
         "n_hours",
