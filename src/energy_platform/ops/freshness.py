@@ -14,7 +14,7 @@ ambiguity between the driver and the session.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from energy_platform.gold.fct_zone_hour import Tables
@@ -65,7 +65,7 @@ def _end_of_local_day(
     day,
 ) -> datetime:
     nxt = datetime(day.year, day.month, day.day, tzinfo=OSLO) + timedelta(days=1)
-    return datetime(nxt.year, nxt.month, nxt.day, tzinfo=OSLO).astimezone(timezone.utc)
+    return datetime(nxt.year, nxt.month, nxt.day, tzinfo=OSLO).astimezone(UTC)
 
 
 def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: datetime) -> Result:
@@ -74,7 +74,7 @@ def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: 
         raise ValueError("now_utc must be timezone-aware")
     if latest_epoch is None:
         return Result(rule.dataset, zone, None, None, FAIL, "no data")
-    latest = datetime.fromtimestamp(latest_epoch, tz=timezone.utc)
+    latest = datetime.fromtimestamp(latest_epoch, tz=UTC)
     age = (now_utc - latest).total_seconds() / 3600
 
     if rule.kind == "lag":
@@ -99,6 +99,8 @@ def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: 
         return Result(rule.dataset, zone, latest, age, OK, f"latest data is {age:.1f} h old")
 
     if rule.kind == "horizon":
+        # Day-ahead prices end in the future, so an age is meaningless (it would be negative).
+        age = None
         local_now = now_utc.astimezone(OSLO)
         need_fail = _end_of_local_day(local_now.date())
         need_warn = need_fail
