@@ -99,6 +99,8 @@ def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: 
         return Result(rule.dataset, zone, latest, age, OK, f"latest data is {age:.1f} h old")
 
     if rule.kind == "horizon":
+        # Day-ahead prices end in the future, so an age is meaningless (it would be negative).
+        age = None
         local_now = now_utc.astimezone(OSLO)
         need_fail = _end_of_local_day(local_now.date())
         need_warn = need_fail
