@@ -8,14 +8,14 @@
 # COMMAND ----------
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 sys.path.append(os.path.abspath(os.path.join(os.getcwd(), "..", "src")))
 
 from energy_platform.ops.quality import build_assertions
 
 spark.conf.set("spark.sql.session.timeZone", "UTC")
-now = datetime.now(UTC)
+now = datetime.now(timezone.utc)
 
 # COMMAND ----------
 rows, failed = [], []

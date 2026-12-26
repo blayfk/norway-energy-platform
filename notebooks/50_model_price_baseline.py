@@ -13,7 +13,7 @@
 
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 import pandas as pd
 
@@ -37,7 +37,7 @@ print(f"{len(fct)} rows, {fct['zone'].nunique()} zone(s)")
 
 frame = build_frame(fct)
 # Only score hours that have already happened and have a price.
-now_naive = pd.Timestamp(datetime.now(UTC)).tz_localize(None)
+now_naive = pd.Timestamp(datetime.now(timezone.utc)).tz_localize(None)
 frame = frame[frame["hour_utc"] < now_naive]
 pred = backtest(frame)
 assert not pred.empty, "not enough history for the backtest (needs about 4 weeks of prices)"
@@ -54,7 +54,7 @@ print(scores.to_string(index=False))
 
 # COMMAND ----------
 
-run_at = datetime.now(UTC)
+run_at = datetime.now(timezone.utc)
 data_through = pred["date_local"].max().date()
 
 spark.sql("DELETE FROM energy.gold.model_prediction")

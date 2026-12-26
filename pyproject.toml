@@ -10,7 +10,8 @@ dependencies = ["requests","tzdata"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
-spark = ["pyspark"]
+models = ["numpy", "pandas"]
+spark = ["pyspark>=3.5,<4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
