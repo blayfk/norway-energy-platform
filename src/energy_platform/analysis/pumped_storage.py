@@ -12,7 +12,7 @@ generation value and those that have a consumption value. ``classify`` compares 
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 PUMPED_STORAGE = "B10"
 _RESOLUTION = re.compile(r"^PT(\d+)([MH])$")
@@ -31,7 +31,7 @@ def _resolution(text: str) -> timedelta:
 
 
 def _utc(text: str) -> datetime:
-    return datetime.strptime(text, "%Y-%m-%dT%H:%MZ").replace(tzinfo=UTC)
+    return datetime.strptime(text, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
 
 
 def _text(element: ET.Element, name: str) -> str | None:

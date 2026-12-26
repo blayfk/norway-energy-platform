@@ -21,7 +21,7 @@ dbutils.widgets.text("end_day", "")  # last Oslo day to include, blank = all
 import os
 import re
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
@@ -86,4 +86,4 @@ missing_generation = totals["consumption_only"] + totals["neither"]
 if missing_generation:
     share = totals["consumption_only"] / missing_generation
     print(f"\nOf the intervals without a B10 generation value, {share:.0%} have a pumping value.")
-print(f"Checked at {datetime.now(UTC):%Y-%m-%d %H:%M} UTC")
+print(f"Checked at {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")

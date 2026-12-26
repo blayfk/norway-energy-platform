@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from energy_platform.analysis.pumped_storage import (
     b10_intervals,
@@ -35,7 +35,7 @@ def document(*parts):
     )
 
 
-START = datetime(2026, 11, 23, 23, 0, tzinfo=UTC)
+START = datetime(2026, 11, 23, 23, 0, tzinfo=timezone.utc)
 EXPECTED = expected_intervals(START, START + timedelta(hours=2), timedelta(minutes=15))
 
 
