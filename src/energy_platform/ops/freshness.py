@@ -14,7 +14,7 @@ ambiguity between the driver and the session.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from energy_platform.gold.fct_zone_hour import Tables
@@ -65,7 +65,7 @@ def _end_of_local_day(
     day,
 ) -> datetime:
     nxt = datetime(day.year, day.month, day.day, tzinfo=OSLO) + timedelta(days=1)
-    return datetime(nxt.year, nxt.month, nxt.day, tzinfo=OSLO).astimezone(UTC)
+    return datetime(nxt.year, nxt.month, nxt.day, tzinfo=OSLO).astimezone(timezone.utc)
 
 
 def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: datetime) -> Result:
@@ -74,7 +74,7 @@ def evaluate(rule: Rule, zone: str | None, latest_epoch: float | None, now_utc: 
         raise ValueError("now_utc must be timezone-aware")
     if latest_epoch is None:
         return Result(rule.dataset, zone, None, None, FAIL, "no data")
-    latest = datetime.fromtimestamp(latest_epoch, tz=UTC)
+    latest = datetime.fromtimestamp(latest_epoch, tz=timezone.utc)
     age = (now_utc - latest).total_seconds() / 3600
 
     if rule.kind == "lag":
