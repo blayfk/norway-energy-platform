@@ -8,7 +8,7 @@
 # COMMAND ----------
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 sys.path.append(os.path.abspath(os.path.join(os.getcwd(), "..", "src")))
 
@@ -28,7 +28,7 @@ zones = sorted(
     for r in spark.sql(f"SELECT DISTINCT zone FROM {t.dim_location} WHERE is_active").collect()
 )
 assert zones, "no active locations, so no zones to monitor"
-now = datetime.now(UTC)
+now = datetime.now(timezone.utc)
 print("Zones:", zones, "| checked at", now.isoformat())
 
 # COMMAND ----------
