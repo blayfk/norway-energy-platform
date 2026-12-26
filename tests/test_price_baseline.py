@@ -189,3 +189,11 @@ def test_metrics_can_compare_a_subset_of_models():
     assert (
         subset["n_hours"].iloc[0] >= full["n_hours"].iloc[0]
     )  # fewer models, at least as many common hours
+
+
+def test_relative_models_carry_the_level_and_stay_unbiased():
+    pred = backtest(build_frame(drifting_level(seed=4)))
+    assert {"ridge_rel", "ridge_rel_wx"} <= set(pred["model"])
+    m = metrics(pred).set_index("model")
+    assert m.loc["ridge_rel", "mae"] < m.loc["ridge_cal", "mae"]
+    assert abs(m.loc["ridge_rel", "bias"]) < abs(m.loc["ridge_cal", "bias"])

@@ -27,6 +27,14 @@ ridge_lvl    ridge on the v1 calendar features plus yesterday's mean and the 7-d
              fitted on a rolling window of ``train_days`` days
 ridge_lvl_wx ridge_lvl plus temperature and wind, as ridge_wx
 
+Version 3 (v2 ridge models were still biased upwards on real data, because a regression that
+predicts the *price level* shrinks towards its training average and a falling market makes that
+visible):
+
+ridge_rel    ridge on the price *relative to yesterday's mean* (target = price - pdm), so the level is
+             carried over one-for-one and only the hourly shape and the change are learned
+ridge_rel_wx ridge_rel plus temperature and wind, as ridge_wx
+
 The backtest is rolling-origin: for each target day D the models are refit on days before D only.
 """
 
@@ -39,10 +47,11 @@ import pandas as pd
 
 NAIVE_MODELS = ("naive_d1", "naive_w1", "naive_blend")
 LEVEL_MODELS = ("level_shape",)
-RIDGE_MODELS = ("ridge_cal", "ridge_wx", "ridge_lvl", "ridge_lvl_wx")
-WEATHER_MODELS = ("ridge_wx", "ridge_lvl_wx")
-ROLLING_WINDOW_MODELS = ("level_shape", "ridge_lvl", "ridge_lvl_wx")
+RIDGE_MODELS = ("ridge_cal", "ridge_wx", "ridge_lvl", "ridge_lvl_wx", "ridge_rel", "ridge_rel_wx")
+WEATHER_MODELS = ("ridge_wx", "ridge_lvl_wx", "ridge_rel_wx")
+ROLLING_WINDOW_MODELS = ("level_shape", "ridge_lvl", "ridge_lvl_wx", "ridge_rel", "ridge_rel_wx")
 LEVEL_FEATURE_MODELS = ("ridge_lvl", "ridge_lvl_wx")
+RELATIVE_MODELS = ("ridge_rel", "ridge_rel_wx")
 ALL_MODELS = NAIVE_MODELS + LEVEL_MODELS + RIDGE_MODELS
 BASELINE = "naive_d1"
 
@@ -124,13 +133,21 @@ def build_frame(fct: pd.DataFrame) -> pd.DataFrame:
 
 
 def _design(
-    frame: pd.DataFrame, weather: str | None, level: bool = False
+    frame: pd.DataFrame, weather: str | None, level: bool = False, relative: bool = False
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return (X, valid_mask). ``weather`` is None, ``"obs"`` (training) or ``"fcst"`` (prediction)."""
     hour_onehot = np.zeros((len(frame), 24))
     hour_onehot[np.arange(len(frame)), frame["hour"].to_numpy()] = 1.0
-    cols = [frame["is_weekend"], frame["lag24"], frame["lag168"], frame["res_lag48"]]
-    if level:
+    if relative:
+        cols = [
+            frame["is_weekend"],
+            frame["lag24"] - frame["pdm"],
+            frame["lag168"] - frame["pdm7"],
+            frame["res_lag48"],
+        ]
+    else:
+        cols = [frame["is_weekend"], frame["lag24"], frame["lag168"], frame["res_lag48"]]
+    if level and not relative:
         cols += [frame["pdm"], frame["pdm7"]]
     if weather is not None:
         temp = frame[f"{'obs' if weather == 'obs' else 'fcst'}_temp_c"]
@@ -212,12 +229,18 @@ def backtest(frame: pd.DataFrame, config: BacktestConfig | None = None) -> pd.Da
                     weather = "fcst" if model in WEATHER_MODELS else None
                     level = model in LEVEL_FEATURE_MODELS
                     fit_on = window if model in ROLLING_WINDOW_MODELS else train
-                    x_tr, ok_tr = _design(fit_on, "obs" if weather else None, level)
-                    x_te, ok_te = _design(target, weather, level)
+                    rel = model in RELATIVE_MODELS
+                    x_tr, ok_tr = _design(fit_on, "obs" if weather else None, level, rel)
+                    x_te, ok_te = _design(target, weather, level, rel)
                     if ok_tr.sum() < cfg.min_train_rows or not ok_te.any():
                         continue
-                    reg = Ridge(cfg.ridge_alpha).fit(x_tr[ok_tr], fit_on["price"].to_numpy()[ok_tr])
+                    y_tr = fit_on["price"].to_numpy()
+                    if rel:
+                        y_tr = y_tr - fit_on["pdm"].to_numpy()
+                    reg = Ridge(cfg.ridge_alpha).fit(x_tr[ok_tr], y_tr[ok_tr])
                     rows, preds = target[ok_te], reg.predict(x_te[ok_te])
+                    if rel:
+                        preds = preds + rows["pdm"].to_numpy()
                 if rows.empty:
                     continue
                 out.append(

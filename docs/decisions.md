@@ -1,7 +1,5 @@
 # Decisions
 
-# Decisions
-
 | ID | Decision | Choice | Reason |
 |---|---|---|---|
 | D-001 | Price currency | EUR only | Source currency; NOK conversion can be a later silver table |
@@ -35,3 +33,34 @@ Rule: in gold.fct_zone_hour an absent B10 interval counts as 0 MW. Any other pro
 - Forecast: per location the latest run issued at or before 10:00 Oslo the day before the delivery day (D-002), then weighted mean over active forecast locations. fcst_issued_at records the run used.
 - Reservoir: latest week with published_at at or before the hour (D-015).
 - Writes use MERGE on (zone, hour_utc); the notebook rebuilds the last 14 days by default and is the backfill tool via start and end.
+
+## D-020: Monitoring design
+Freshness monitor runs as its own job (data-monitor, every 6 hours, Europe/Oslo) so it still runs when daily-pipeline fails. Quality assertions are the last task of daily-pipeline.
+Thresholds: prices must cover today (tomorrow after 15:00 Oslo is a warning); generation and observations warn at 12 h and fail at 36 h; forecasts at 7 h and 13 h; reservoir at 8 and 10 days; gold at 30 h and 50 h.
+A FAIL raises an error so the job failure email fires; WARN is only recorded in energy.ops.
+Why: a monitor inside the pipeline cannot report that the pipeline did not run.
+
+## D-021: Known source gap, B18
+ENTSO-E has only 92 of 96 quarter-hours for B18 (wind offshore) on 2026-11-23, so one hour is missing. Not backfilled. gen_total_mw is null for that hour in gold under the D-019 rule, and the completeness assertion (generation_complete_days_except_b10) stays a warning.
+Why: a source gap, not a pipeline fault; null is safer than a silently low total.
+
+
+## D-022: Modelling information rule
+Predictions for delivery day D are made as of 10:00 Oslo on D-1. Allowed inputs: prices up to D-1, weather forecasts for D chosen by the D-002 cutoff, reservoir filling 48 hours before the target hour. A test changes all later data and asserts earlier predictions do not move.
+
+## D-023: Baseline models and scoring
+Baselines are naive_d1 (24 h earlier), naive_w1 (168 h earlier) and their mean. Learned models are ridge regressions (ridge_cal; ridge_wx with weather, trained on observed and applied to forecast weather). Rolling-origin backtest with at least 21 days of history, scored on the hours common to all models with MAE, RMSE and bias; the reference is naive_d1.
+
+## D-024: Model job separate from the data pipeline
+The backtest runs in its own weekly job (model-backtest) and writes gold.model_prediction and gold.model_metric. It is not a task in daily-pipeline, so a model failure cannot block data builds. Forecast error is analysed from gold.v_forecast_error (every stored forecast run joined to station observations).
+
+## D-025: Price-level-aware models (version 2)
+The first backtest showed the level-anchored ridge models over-predicting by about 20 EUR/MWh when prices fell by more than 40 % in December. Added level_shape (yesterday's mean plus typical hourly deviation), ridge_lvl and ridge_lvl_wx (yesterday's mean and the 7-day mean as features, rolling 28-day training window). v1 models stay for comparison. Metrics carry a scope: all_days (models without weather) and forecast_days (all models).
+
+## D-026: Relative-target ridge (version 3)
+The v2 ridge models were still biased upwards (+14 to +26 EUR/MWh) in a falling market. Added ridge_rel and ridge_rel_wx, which predict the price relative to yesterday's mean so the level carries over one-for-one. Notebook-to-table column lists are checked by tests/test_notebook_contracts.py after a missing scope column loaded nulls.
+
+## D-027: Modelling conclusion, 25 Dec 2026
+naive_d1 remains the best model: MAE 19.3 EUR/MWh over 455 hours, 18.5 on forecast days (263 hours). The learned models are unbiased after D-026 but about 33 % worse, and weather features add no skill yet.
+The work is time-boxed. Revisit with months of data, load and cross-border flows, and per-location bias-corrected wind forecasts (forecast wind bias: Hovden about +1.2, Lista about +1.0, Utsira about -0.5 m/s).
+Why: about 6 weeks of prices and 2 weeks of forecasts in a falling market; persistence is hard to beat.
