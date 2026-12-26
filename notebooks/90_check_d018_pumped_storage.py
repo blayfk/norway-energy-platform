@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # Check D-018: is a missing pumped-storage (B10) value the same as "pumping"?
 # MAGIC

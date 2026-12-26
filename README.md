@@ -179,7 +179,6 @@ Design decisions, with reasons, are in [docs/decisions.md](docs/decisions.md) (D
 - One price zone (NO2) and three weather locations, equally weighted. Only the NO2 ENTSO-E area code is confirmed so far.
 - About six weeks of prices and two weeks of forecasts, so the modelling results are preliminary. The learned models do not beat persistence yet (D-027).
 - Prices come from hvakosterstrommen.no, which republishes Nord Pool prices (D-016). ENTSO-E is used for generation.
-- Missing pumped-storage output is treated as 0 MW (D-018); this is still to be confirmed against consumption data.
 - Forecast history only exists from the day collection started.
 - Free Edition limits apply (serverless compute only, daily usage quotas).
 

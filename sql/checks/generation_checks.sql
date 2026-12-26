@@ -10,11 +10,14 @@ SELECT * FROM energy.silver.power_generation
 WHERE generation_mw < 0 OR production_group NOT IN ('hydro', 'wind', 'thermal', 'solar', 'other');
 
 -- 3. Incomplete days: complete Oslo days should hold 23/24/25 hourly or 92/96/100 quarter-hour
---    intervals per production type (today is excluded because it is still filling up)
+--    intervals per production type (today is excluded because it is still filling up).
+--    B10 (pumped storage) is excluded: it reports only while generating, and the gaps are
+--    pumping, not missing data (D-018, confirmed).
 SELECT zone, production_type, resolution,
        DATE(from_utc_timestamp(interval_start, 'Europe/Oslo')) AS local_date, count(*) AS n
 FROM energy.silver.power_generation
 WHERE DATE(from_utc_timestamp(interval_start, 'Europe/Oslo')) < current_date()
+  AND production_type <> 'B10'
 GROUP BY 1, 2, 3, 4
 HAVING NOT ((resolution = 'PT60M' AND count(*) IN (23, 24, 25))
          OR (resolution = 'PT15M' AND count(*) IN (92, 96, 100)));
