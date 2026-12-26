@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # 50 Model: baseline day-ahead price backtest
 # MAGIC Reads `gold.fct_zone_hour`, runs a rolling-origin backtest of naive and ridge models, and writes
@@ -6,6 +10,7 @@
 # MAGIC Information rule: predictions for day D use only what was known at 10:00 Oslo on D-1 (see `docs/modeling.md`).
 
 # COMMAND ----------
+
 import os
 import sys
 from datetime import UTC, datetime
@@ -25,6 +30,7 @@ from energy_platform.models.price_baseline import (
 spark.conf.set("spark.sql.session.timeZone", "UTC")
 
 # COMMAND ----------
+
 cols = ", ".join(REQUIRED_COLUMNS)
 fct = spark.sql(f"SELECT {cols} FROM energy.gold.fct_zone_hour").toPandas()
 print(f"{len(fct)} rows, {fct['zone'].nunique()} zone(s)")
@@ -47,6 +53,7 @@ scores = pd.concat(
 print(scores.to_string(index=False))
 
 # COMMAND ----------
+
 run_at = datetime.now(UTC)
 data_through = pred["date_local"].max().date()
 
