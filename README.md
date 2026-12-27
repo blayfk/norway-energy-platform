@@ -172,8 +172,8 @@ Design decisions, with reasons, are in [docs/decisions.md](docs/decisions.md) (D
 - [x] Week 4: `fct_zone_hour`, quality checks, historical backfill
 - [x] Week 5: orchestration hardening, freshness alerts, `ops` schema
 - [x] Week 6: dashboard, baseline models, forecast-error analysis
-- [ ] Week 7: hardening and documentation (this pass)
-- [ ] Week 8: portfolio write-up
+- [x] Week 7: hardening and documentation
+- [x] Week 8: portfolio write-up and release (v1.0.0)
 
 ## Limitations
 
