@@ -1,4 +1,5 @@
 # Norway energy and weather data platform
+[![ci](https://github.com/blayfk/norway-energy-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/blayfk/norway-energy-platform/actions/workflows/ci.yml)
 
 A data engineering project that joins Norwegian day-ahead power prices with weather, reservoir and generation data. It runs on Databricks (Python, PySpark, SQL) and asks: how well do weather and reservoir conditions explain price differences in Norway's price zones, and can they help predict the next day's prices?
 
